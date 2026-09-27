@@ -56,6 +56,11 @@ public static class DailyWindowDriver
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+
+    // Capture coordinates must be physical pixels. Without this the helper process is DPI-unaware,
+    // Windows virtualises GetWindowRect, and a window on a scaled display is silently cropped.
+    static DailyWindowDriver() { SetProcessDPIAware(); }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }

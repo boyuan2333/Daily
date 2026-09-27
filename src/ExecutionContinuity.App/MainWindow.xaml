@@ -10,18 +10,18 @@
             <RowDefinition Height="56" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="AppHeader" Grid.Row="0" Background="#FFFFFF" BorderBrush="#E1E6E0" BorderThickness="0,0,0,1" Padding="24,0">
+        <Grid x:Name="AppHeader" Grid.Row="0" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="0,0,0,1" Padding="24,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="Daily" FontSize="28" FontWeight="SemiBold" Foreground="#4A845E" VerticalAlignment="Center" />
-            <Border Grid.Column="1" Background="#F0F3EE" CornerRadius="18" Padding="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="Daily" FontSize="24" FontWeight="SemiBold" Foreground="#5C9A72" VerticalAlignment="Center" />
+            <Border Grid.Column="1" Background="#F4F4F1" CornerRadius="18" Padding="4" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Grid Width="200" Height="36">
                     <Border x:Name="ModeSelectionIndicator"
                             Width="100"
-                            Background="#4A845E"
+                            Background="#5C9A72"
                             CornerRadius="18"
                             HorizontalAlignment="Left"
                             IsHitTestVisible="False">
@@ -30,10 +30,10 @@
                         </Border.RenderTransform>
                     </Border>
                     <Button x:Name="GuideModeButton" Width="100" HorizontalAlignment="Left" CornerRadius="18" Content="引导" Click="GuideButton_Click" Background="Transparent" BorderBrush="Transparent" Foreground="White" Padding="0" MinHeight="36" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
-                    <Button x:Name="PlanningModeButton" Width="100" HorizontalAlignment="Right" CornerRadius="18" Content="规划" Click="PlanningButton_Click" Background="Transparent" BorderBrush="Transparent" Padding="0" MinHeight="36" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                    <Button x:Name="PlanningModeButton" Width="100" HorizontalAlignment="Right" CornerRadius="18" Content="规划" Click="PlanningButton_Click" Background="Transparent" BorderBrush="Transparent" Foreground="#7C7C78" Padding="0" MinHeight="36" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
                 </Grid>
             </Border>
-            <Button Grid.Column="2" x:Name="SettingsButton" Click="SettingsButton_Click" Background="Transparent" BorderBrush="Transparent" Padding="12" MinHeight="36" VerticalAlignment="Center" ToolTipService.ToolTip="设置">
+            <Button Grid.Column="2" x:Name="SettingsButton" Style="{StaticResource PlanningIconButtonStyle}" Click="SettingsButton_Click" VerticalAlignment="Center" ToolTipService.ToolTip="设置" AutomationProperties.Name="设置">
                 <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE713;" FontSize="18" />
             </Button>
         </Grid>
@@ -41,84 +41,142 @@
         <Grid Grid.Row="1" x:Name="ContentGrid">
             <ScrollViewer x:Name="MainContentScrollViewer" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <Grid>
-                    <StackPanel x:Name="GuidePanel" MaxWidth="760" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="32,52,32,88" Spacing="22">
-                        <StackPanel HorizontalAlignment="Center" Spacing="6">
-                            <TextBlock x:Name="GuideRouteText" Foreground="#2A5A3B" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                            <TextBlock x:Name="GuideProgressText" Foreground="#66706A" HorizontalAlignment="Center" />
+                    <StackPanel x:Name="GuidePanel" MaxWidth="760" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="32,40,32,56" Spacing="18">
+                        <StackPanel HorizontalAlignment="Center" Spacing="4">
+                            <TextBlock x:Name="GuideRouteText" Foreground="#3A3A38" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="GuideProgressText" Foreground="#7C7C78" HorizontalAlignment="Center" />
                         </StackPanel>
-                        <Border Background="#FFFFFF" CornerRadius="8" BorderBrush="#4A845E" BorderThickness="4,1,1,1" Padding="20">
-                            <StackPanel Spacing="10">
-                                <TextBlock x:Name="GuideHeading" Foreground="#2A5A3B" FontWeight="SemiBold" />
-                                <TextBlock x:Name="GuideActionText" FontSize="32" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="20">
+                            <Border.Shadow>
+                                <ThemeShadow />
+                            </Border.Shadow>
+                            <Border.Translation>0,0,16</Border.Translation>
+                            <StackPanel Spacing="8">
+                                <TextBlock x:Name="GuideHeading" Foreground="#7C7C78" />
+                                <TextBlock x:Name="GuideActionText" FontSize="30" FontWeight="SemiBold" Foreground="#3A3A38" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
-                        <StackPanel x:Name="GuidancePanel" Spacing="12">
-                            <TextBlock Text="上下文与指南" FontSize="18" FontWeight="SemiBold" />
-                            <Grid ColumnSpacing="16">
+                        <StackPanel x:Name="GuidancePanel" Spacing="10">
+                            <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border Background="#FFFFFF" CornerRadius="8" Padding="20">
-                                    <StackPanel Spacing="8">
-                                        <TextBlock Text="完成标准" FontWeight="SemiBold" Foreground="#2A5A3B" />
-                                        <TextBlock x:Name="CompletionText" TextWrapping="Wrap" />
+                                <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="16">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="完成标准" FontWeight="SemiBold" Foreground="#2F5D43" />
+                                        <TextBlock x:Name="CompletionText" TextWrapping="Wrap" Foreground="#3A3A38" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="1" Background="#FFF8F7" BorderBrush="#DAB9B1" BorderThickness="1" CornerRadius="8" Padding="20">
-                                    <StackPanel Spacing="8">
-                                        <TextBlock Text="边界" FontWeight="SemiBold" Foreground="#A13B31" />
-                                        <TextBlock x:Name="BoundaryText" TextWrapping="Wrap" />
+                                <Border Grid.Column="1" Background="#FBF6F5" BorderBrush="#EFE0DC" BorderThickness="1" CornerRadius="16" Padding="16">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="边界" FontWeight="SemiBold" Foreground="#A65A50" />
+                                        <TextBlock x:Name="BoundaryText" TextWrapping="Wrap" Foreground="#3A3A38" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
                         </StackPanel>
-                        <StackPanel x:Name="NormalControls" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
-                            <Button x:Name="CompleteCurrentButton" Content="完成此动作" Click="CompleteCurrentButton_Click" Background="#4A845E" Foreground="White" BorderBrush="#4A845E" Padding="18,10" MinHeight="42" />
-                            <Button x:Name="StuckButton" Content="我卡住了" Click="StuckButton_Click" Background="#FFFFFF" Foreground="#202521" BorderBrush="#D8DED7" BorderThickness="1" Padding="16,10" MinHeight="42" />
+                        <StackPanel x:Name="NormalControls" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
+                            <Button x:Name="CompleteCurrentButton" Style="{StaticResource PlanningPrimaryButtonStyle}" Click="CompleteCurrentButton_Click" ToolTipService.ToolTip="完成当前动作" AutomationProperties.Name="完成当前动作">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE73E;" FontSize="14" />
+                                    <TextBlock Text="完成" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="StuckButton" Style="{StaticResource PlanningSecondaryButtonStyle}" Click="StuckButton_Click" ToolTipService.ToolTip="我卡住了" AutomationProperties.Name="我卡住了">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE7BA;" FontSize="14" />
+                                    <TextBlock Text="卡住" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                         <StackPanel x:Name="FallbackControls" Spacing="10" HorizontalAlignment="Center">
-                            <Button Content="已完成备选动作，回到原动作" Click="CompleteFallbackButton_Click" Background="#4A845E" Foreground="White" BorderBrush="#4A845E" Padding="18,10" MinHeight="42" />
+                            <Button Style="{StaticResource PlanningPrimaryButtonStyle}" Click="CompleteFallbackButton_Click" ToolTipService.ToolTip="已完成备选动作，回到原动作" AutomationProperties.Name="已完成备选动作，回到原动作">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE73E;" FontSize="14" />
+                                    <TextBlock Text="完成备选" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                         <StackPanel x:Name="BlockedControls" Spacing="10" HorizontalAlignment="Center">
-                            <TextBlock Text="已保存返回点。" HorizontalAlignment="Center" Foreground="#66706A" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
-                                <Button Content="回到当前动作" Click="ReturnFromBlockedButton_Click" Background="#FFFFFF" Foreground="#202521" BorderBrush="#D8DED7" BorderThickness="1" Padding="16,10" MinHeight="42" />
-                                <Button Content="现在暂停，之后从这里继续" Click="PauseFromBlockedButton_Click" Background="#4A845E" Foreground="White" BorderBrush="#4A845E" Padding="18,10" MinHeight="42" />
+                            <TextBlock Text="已保存返回点。" HorizontalAlignment="Center" Foreground="#7C7C78" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
+                                <Button Style="{StaticResource PlanningPrimaryButtonStyle}" Click="ReturnFromBlockedButton_Click" ToolTipService.ToolTip="回到当前动作" AutomationProperties.Name="回到当前动作">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE72B;" FontSize="14" />
+                                        <TextBlock Text="返回" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource PlanningSecondaryButtonStyle}" Click="PauseFromBlockedButton_Click" ToolTipService.ToolTip="现在暂停，之后从这里继续" AutomationProperties.Name="现在暂停，之后从这里继续">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE769;" FontSize="14" />
+                                        <TextBlock Text="暂停" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </StackPanel>
                         <StackPanel x:Name="BlockEntryPanel" Spacing="10" HorizontalAlignment="Stretch" MaxWidth="560">
-                            <TextBlock Text="用一句话记录卡点。" />
-                            <Border x:Name="BlockInputSurface" Background="#FFFFFF" BorderBrush="#B8C4B9" BorderThickness="1" CornerRadius="8" MinHeight="44">
+                            <TextBlock Text="用一句话记录卡点。" Foreground="#7C7C78" />
+                            <Border x:Name="BlockInputSurface" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="12" MinHeight="44">
                                 <TextBox x:Name="BlockInput" Background="Transparent" BorderThickness="0" Padding="14,10" FontFamily="Microsoft YaHei UI" FontSize="15" PlaceholderText="一句话即可" MaxLength="280" />
                             </Border>
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <Button Content="保存返回点" Click="SaveBlockButton_Click" Background="#4A845E" Foreground="White" BorderBrush="#4A845E" Padding="18,10" MinHeight="42" />
-                                <Button Content="返回" Click="CancelBlockButton_Click" Background="#FFFFFF" Foreground="#202521" BorderBrush="#D8DED7" BorderThickness="1" Padding="16,10" MinHeight="42" />
+                                <Button Style="{StaticResource PlanningPrimaryButtonStyle}" Click="SaveBlockButton_Click" ToolTipService.ToolTip="保存返回点" AutomationProperties.Name="保存返回点">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE74E;" FontSize="14" />
+                                        <TextBlock Text="保存" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource PlanningTextButtonStyle}" Click="CancelBlockButton_Click" ToolTipService.ToolTip="返回" AutomationProperties.Name="返回">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE72B;" FontSize="14" />
+                                        <TextBlock Text="返回" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </StackPanel>
-                        <Border x:Name="PausePanel" Background="#FFFFFF" CornerRadius="8" Padding="18" HorizontalAlignment="Stretch" MaxWidth="560">
+                        <Border x:Name="PausePanel" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="18" HorizontalAlignment="Stretch" MaxWidth="560">
                             <StackPanel Spacing="10">
-                                <Border x:Name="PauseNoteInputSurface" Background="#FFFFFF" BorderBrush="#B8C4B9" BorderThickness="1" CornerRadius="8" MinHeight="44">
+                                <Border x:Name="PauseNoteInputSurface" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="12" MinHeight="44">
                                     <TextBox x:Name="PauseNoteInput" Background="Transparent" BorderThickness="0" Padding="14,10" FontFamily="Microsoft YaHei UI" FontSize="15" PlaceholderText="可选的暂停备注" AcceptsReturn="True" TextWrapping="Wrap" />
                                 </Border>
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <Button Content="保存返回点" Click="PauseButton_Click" Background="#FFFFFF" Foreground="#202521" BorderBrush="#D8DED7" BorderThickness="1" Padding="16,10" MinHeight="42" />
-                                    <Button Content="暂停并选择其他路线" Click="PauseAndChooseAnotherRouteButton_Click" Background="#FFFFFF" Foreground="#202521" BorderBrush="#D8DED7" BorderThickness="1" Padding="16,10" MinHeight="42" />
+                                    <Button Style="{StaticResource PlanningSecondaryButtonStyle}" Click="PauseButton_Click" ToolTipService.ToolTip="保存返回点，之后从这里继续" AutomationProperties.Name="保存返回点">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE74E;" FontSize="14" />
+                                            <TextBlock Text="保存" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource PlanningTextButtonStyle}" Click="PauseAndChooseAnotherRouteButton_Click" ToolTipService.ToolTip="暂停并选择其他路线" AutomationProperties.Name="暂停并选择其他路线">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE8AB;" FontSize="14" />
+                                            <TextBlock Text="换路线" />
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>
 
                     <StackPanel x:Name="NoActivePanel" MaxWidth="620" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="32" Spacing="18">
-                        <Border Width="82" Height="82" Background="#FFFFFF" BorderBrush="#E2E6E0" BorderThickness="1" CornerRadius="8" HorizontalAlignment="Center">
-                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE8F1;" FontSize="30" Foreground="#4A845E" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border Width="82" Height="82" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" HorizontalAlignment="Center">
+                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE8F1;" FontSize="30" Foreground="#5C9A72" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <TextBlock Text="当前没有正在执行的路线" FontSize="30" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <TextBlock Text="准备好后，可规划下一条执行路线，或先捕捉刚出现的想法。" Foreground="#66706A" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="430" HorizontalAlignment="Center" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
-                            <Button Content="进入规划" Click="PlanningButton_Click" Background="#4A845E" Foreground="White" BorderBrush="#4A845E" Padding="18,10" MinHeight="42" />
-                            <Button Content="捕捉想法" Click="OpenCaptureButton_Click" Background="#FFFFFF" Foreground="#202521" BorderBrush="#D8DED7" BorderThickness="1" Padding="16,10" MinHeight="42" />
+                        <TextBlock Text="当前没有正在执行的路线" FontSize="28" FontWeight="SemiBold" Foreground="#3A3A38" HorizontalAlignment="Center" />
+                        <TextBlock Text="准备好后，可规划下一条执行路线，或先捕捉刚出现的想法。" Foreground="#7C7C78" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="430" HorizontalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
+                            <Button Style="{StaticResource PlanningPrimaryButtonStyle}" Click="PlanningButton_Click" ToolTipService.ToolTip="进入规划" AutomationProperties.Name="进入规划">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE8FD;" FontSize="14" />
+                                    <TextBlock Text="规划" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource PlanningSecondaryButtonStyle}" Click="OpenCaptureButton_Click" ToolTipService.ToolTip="捕捉想法" AutomationProperties.Name="捕捉想法">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE70F;" FontSize="14" />
+                                    <TextBlock Text="捕捉" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </StackPanel>
 
@@ -132,22 +190,22 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <StackPanel x:Name="CompactPlanningNavigation" Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8" Padding="16,12,16,0" Visibility="Collapsed">
-                            <Button x:Name="CompactTasksNavButton" Content="任务" Click="TasksNavButton_Click" Background="Transparent" BorderBrush="Transparent" Padding="12,8" MinHeight="36" />
-                            <Button x:Name="CompactRoutesNavButton" Content="路线" Click="RoutesNavButton_Click" Background="#4A845E" Foreground="White" BorderBrush="#4A845E" Padding="12,8" MinHeight="36" />
-                            <Button x:Name="CompactInboxNavButton" Content="收件箱" Click="InboxNavButton_Click" Background="Transparent" BorderBrush="Transparent" Padding="12,8" MinHeight="36" />
-                            <Button x:Name="CompactReviewNavButton" Content="回顾" Click="ReviewNavButton_Click" Background="Transparent" BorderBrush="Transparent" Padding="12,8" MinHeight="36" />
-                            <Button x:Name="CompactArchiveNavButton" Content="归档" Click="ArchiveNavButton_Click" Background="Transparent" BorderBrush="Transparent" Padding="12,8" MinHeight="36" />
+                            <Button x:Name="CompactTasksNavButton" Content="任务" Click="TasksNavButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
+                            <Button x:Name="CompactRoutesNavButton" Content="路线" Click="RoutesNavButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
+                            <Button x:Name="CompactInboxNavButton" Content="收件箱" Click="InboxNavButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
+                            <Button x:Name="CompactReviewNavButton" Content="回顾" Click="ReviewNavButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
+                            <Button x:Name="CompactArchiveNavButton" Content="归档" Click="ArchiveNavButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
                         </StackPanel>
-                        <Border x:Name="PlanningNavigationSurface" Grid.Row="1" Grid.Column="0" Background="#F3F4EF" BorderBrush="#E1E6E0" BorderThickness="0,0,1,0" Padding="16">
+                        <Border x:Name="PlanningNavigationSurface" Grid.Row="1" Grid.Column="0" Background="#F4F4F1" BorderBrush="#E6E6E2" BorderThickness="0,0,1,0" Padding="16">
                             <StackPanel Spacing="8">
                                 <TextBlock x:Name="PlanningTitleText" Text="规划" FontSize="22" FontWeight="SemiBold" Margin="0,12,0,0" />
-                                <TextBlock x:Name="PlanningSubtitleText" Text="管理" Foreground="#66706A" Margin="0,0,0,18" />
-                                <Button x:Name="TasksNavButton" Content="任务" Click="TasksNavButton_Click" Background="Transparent" BorderBrush="Transparent" Padding="12,8" MinHeight="36" HorizontalAlignment="Stretch" />
-                                <Button x:Name="RoutesNavButton" Content="路线" Click="RoutesNavButton_Click" Background="#4A845E" Foreground="White" BorderBrush="#4A845E" Padding="12,8" MinHeight="36" HorizontalAlignment="Stretch" />
-                                <Button x:Name="InboxNavButton" Content="收件箱" Click="InboxNavButton_Click" Background="Transparent" BorderBrush="Transparent" Padding="12,8" MinHeight="36" HorizontalAlignment="Stretch" />
-                                <Button x:Name="ReviewNavButton" Content="回顾" Click="ReviewNavButton_Click" Background="Transparent" BorderBrush="Transparent" Padding="12,8" MinHeight="36" HorizontalAlignment="Stretch" />
-                                <Border Height="1" Background="#E1E6E0" Margin="0,8,0,8" />
-                                <Button x:Name="ArchiveNavButton" Content="归档" Click="ArchiveNavButton_Click" Background="Transparent" BorderBrush="Transparent" Padding="12,8" MinHeight="36" HorizontalAlignment="Stretch" />
+                                <TextBlock x:Name="PlanningSubtitleText" Text="管理" Foreground="#7C7C78" Margin="0,0,0,18" />
+                                <Button x:Name="TasksNavButton" Content="任务" Click="TasksNavButton_Click" Style="{StaticResource PlanningNavItemStyle}" HorizontalAlignment="Stretch" />
+                                <Button x:Name="RoutesNavButton" Content="路线" Click="RoutesNavButton_Click" Style="{StaticResource PlanningNavItemStyle}" HorizontalAlignment="Stretch" />
+                                <Button x:Name="InboxNavButton" Content="收件箱" Click="InboxNavButton_Click" Style="{StaticResource PlanningNavItemStyle}" HorizontalAlignment="Stretch" />
+                                <Button x:Name="ReviewNavButton" Content="回顾" Click="ReviewNavButton_Click" Style="{StaticResource PlanningNavItemStyle}" HorizontalAlignment="Stretch" />
+                                <Border Height="1" Background="#E6E6E2" Margin="0,8,0,8" />
+                                <Button x:Name="ArchiveNavButton" Content="归档" Click="ArchiveNavButton_Click" Style="{StaticResource PlanningNavItemStyle}" HorizontalAlignment="Stretch" />
                             </StackPanel>
                         </Border>
                         <Grid Grid.Row="1" Grid.Column="1" x:Name="TasksWorkspace" Padding="24,20" VerticalAlignment="Stretch">
@@ -165,11 +223,11 @@
                                     <TextBox x:Name="TaskSearchInput" PlaceholderText="搜索任务或路线" TextChanged="TaskSearchInput_TextChanged" MinHeight="36" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
-                                    <Button x:Name="TasksCalendarButton" Content="日历" Click="TasksViewButton_Click" Tag="Calendar" Padding="10,6" MinHeight="34" />
-                                    <Button x:Name="TasksListButton" Content="任务列表" Click="TasksViewButton_Click" Tag="List" Padding="10,6" MinHeight="34" />
+                                    <Button x:Name="TasksCalendarButton" Content="日历" Click="TasksViewButton_Click" Style="{StaticResource PlanningNavItemStyle}" Tag="Calendar" />
+                                    <Button x:Name="TasksListButton" Content="任务列表" Click="TasksViewButton_Click" Style="{StaticResource PlanningNavItemStyle}" Tag="List" />
                                 </StackPanel>
                             </Grid>
-                            <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E1E6E0" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,16,0,0">
+                            <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="16" Margin="0,16,0,0">
                                 <ScrollViewer x:Name="TaskBoardScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                     <StackPanel x:Name="TaskBoardPanel" Spacing="12" />
                                 </ScrollViewer>
@@ -182,9 +240,9 @@
                             </Grid.RowDefinitions>
                             <StackPanel Spacing="8" Margin="0,18,0,0">
                                 <TextBlock x:Name="ReviewTitleText" Text="回顾" FontSize="24" FontWeight="SemiBold" />
-                                <TextBlock x:Name="ReviewDescriptionText" Text="回顾：只读的历史时间线。" Foreground="#66706A" />
+                                <TextBlock x:Name="ReviewDescriptionText" Text="回顾：只读的历史时间线。" Foreground="#7C7C78" />
                             </StackPanel>
-                            <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E1E6E0" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,16,0,0">
+                            <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="16" Margin="0,16,0,0">
                                 <ScrollViewer x:Name="ReviewTimelineScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                     <StackPanel x:Name="ReviewTimelinePanel" Spacing="10" />
                                 </ScrollViewer>
@@ -201,10 +259,10 @@
                                 <RowDefinition x:Name="RouteEditorRow" Height="0" />
                             </Grid.RowDefinitions>
                             <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6">
-                                <Button x:Name="RoutesListViewButton" Content="路线" Click="RoutesViewButton_Click" Padding="10,6" MinHeight="34" />
-                                <Button x:Name="TaskFlowsListViewButton" Content="任务流" Click="TaskFlowsViewButton_Click" Padding="10,6" MinHeight="34" />
+                                <Button x:Name="RoutesListViewButton" Content="路线" Click="RoutesViewButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
+                                <Button x:Name="TaskFlowsListViewButton" Content="任务流" Click="TaskFlowsViewButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
                             </StackPanel>
-                            <Border x:Name="RouteListSurface" Grid.Row="1" Background="#FFFFFF" BorderBrush="#E1E6E0" BorderThickness="1" CornerRadius="12" Padding="16">
+                            <Border x:Name="RouteListSurface" Grid.Row="1" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="16">
                                 <Grid RowSpacing="16">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -214,8 +272,8 @@
                                         <TextBlock x:Name="RoutesTitleText" Text="路线" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
                                         <TextBox x:Name="RouteSearchInput" PlaceholderText="搜索路线标题或下一动作" TextChanged="RouteSearchInput_TextChanged" MinHeight="36" />
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <Button x:Name="RoutesByStatusButton" Content="按状态" Click="RoutesByStatusButton_Click" Padding="10,6" MinHeight="34" />
-                                            <Button x:Name="RoutesByProjectButton" Content="按项目" Click="RoutesByProjectButton_Click" Padding="10,6" MinHeight="34" />
+                                            <Button x:Name="RoutesByStatusButton" Content="按状态" Click="RoutesByStatusButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
+                                            <Button x:Name="RoutesByProjectButton" Content="按项目" Click="RoutesByProjectButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
                                         </StackPanel>
                                     </StackPanel>
                                     <ScrollViewer x:Name="RouteListScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -227,26 +285,31 @@
                                 <StackPanel Spacing="16" MaxWidth="700">
                                     <Grid>
                                         <TextBlock Text="准备一条路线" FontSize="24" FontWeight="SemiBold" />
-                                        <Button x:Name="RouteBackButton" Content="返回路线列表" Click="RouteBackButton_Click" Visibility="Collapsed" HorizontalAlignment="Right" Background="Transparent" BorderBrush="Transparent" Padding="12,8" MinHeight="36" />
+                                        <Button x:Name="RouteBackButton" Click="RouteBackButton_Click" Visibility="Collapsed" HorizontalAlignment="Right" Style="{StaticResource PlanningTextButtonStyle}" ToolTipService.ToolTip="返回路线列表" AutomationProperties.Name="返回路线列表">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE72B;" FontSize="14" />
+                                                <TextBlock Text="返回" />
+                                            </StackPanel>
+                                        </Button>
                                     </Grid>
-                                    <Border Background="#F3F4EF" BorderBrush="#E1E6E0" BorderThickness="1" CornerRadius="12" Padding="18">
+                                    <Border Background="#F4F4F1" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="18">
                                         <StackPanel Spacing="10">
-                                            <Border x:Name="RouteTitleInputSurface" Background="#FFFFFF" BorderBrush="#B8C4B9" BorderThickness="1" CornerRadius="8" MinHeight="44">
+                                            <Border x:Name="RouteTitleInputSurface" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="12" MinHeight="44">
                                                 <TextBox x:Name="RouteTitleInput" Background="Transparent" BorderThickness="0" Padding="14,10" FontFamily="Microsoft YaHei UI" FontSize="15" PlaceholderText="路线标题" />
                                             </Border>
-                                            <Border Background="#FFFFFF" BorderBrush="#B8C4B9" BorderThickness="1" CornerRadius="8" MinHeight="44">
+                                            <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="12" MinHeight="44">
                                                 <TextBox x:Name="ProjectNameInput" Background="Transparent" BorderThickness="0" Padding="14,10" FontFamily="Microsoft YaHei UI" FontSize="15" PlaceholderText="项目（可选）" />
                                             </Border>
-                                            <Border Background="#FFFFFF" BorderBrush="#B8C4B9" BorderThickness="1" CornerRadius="8" MinHeight="44">
+                                            <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="12" MinHeight="44">
                                                 <TextBox x:Name="RouteActionInput" Background="Transparent" BorderThickness="0" Padding="14,10" FontFamily="Microsoft YaHei UI" FontSize="15" PlaceholderText="第一个可执行动作" AcceptsReturn="True" TextWrapping="Wrap" />
                                             </Border>
-                                            <Border Background="#FFFFFF" BorderBrush="#B8C4B9" BorderThickness="1" CornerRadius="8" MinHeight="44">
+                                            <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="12" MinHeight="44">
                                                 <TextBox x:Name="CompletionStandardInput" Background="Transparent" BorderThickness="0" Padding="14,10" FontFamily="Microsoft YaHei UI" FontSize="15" PlaceholderText="完成标准" AcceptsReturn="True" TextWrapping="Wrap" />
                                             </Border>
-                                            <Border Background="#FFFFFF" BorderBrush="#B8C4B9" BorderThickness="1" CornerRadius="8" MinHeight="44">
+                                            <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="12" MinHeight="44">
                                                 <TextBox x:Name="DoNotDoInput" Background="Transparent" BorderThickness="0" Padding="14,10" FontFamily="Microsoft YaHei UI" FontSize="15" PlaceholderText="不要做什么" AcceptsReturn="True" TextWrapping="Wrap" />
                                             </Border>
-                                            <Border Background="#FFFFFF" BorderBrush="#B8C4B9" BorderThickness="1" CornerRadius="8" MinHeight="44">
+                                            <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="12" MinHeight="44">
                                                 <TextBox x:Name="FallbackActionInput" Background="Transparent" BorderThickness="0" Padding="14,10" FontFamily="Microsoft YaHei UI" FontSize="15" PlaceholderText="可选的预设备选动作" AcceptsReturn="True" TextWrapping="Wrap" />
                                             </Border>
                                             <CalendarDatePicker x:Name="StepDatePicker" PlaceholderText="计划日期（可选，属于当前步骤）" HorizontalAlignment="Stretch" MinHeight="40" />
@@ -254,13 +317,23 @@
                                                 <Button x:Name="AddStepButton" Click="AddStepButton_Click" Style="{StaticResource PlanningSecondaryButtonStyle}">
                                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                                         <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE710;" FontSize="14" />
-                                                        <TextBlock Text="添加步骤" />
+                                                        <TextBlock Text="添加" />
                                                     </StackPanel>
                                                 </Button>
-                                                <Button Content="清空步骤" Click="ClearStepButton_Click" Style="{StaticResource PlanningDestructiveButtonStyle}" />
+                                                <Button Click="ClearStepButton_Click" Style="{StaticResource PlanningDestructiveButtonStyle}" ToolTipService.ToolTip="清空步骤" AutomationProperties.Name="清空步骤">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE74D;" FontSize="14" />
+                                                        <TextBlock Text="清空" />
+                                                    </StackPanel>
+                                                </Button>
                                             </StackPanel>
                                             <StackPanel x:Name="DraftStepsPanel" Spacing="6" />
-                                            <Button x:Name="SaveRouteButton" Content="保存草稿路线" Click="CreateRouteButton_Click" Style="{StaticResource PlanningPrimaryButtonStyle}" HorizontalAlignment="Left" />
+                                            <Button x:Name="SaveRouteButton" Click="CreateRouteButton_Click" Style="{StaticResource PlanningPrimaryButtonStyle}" HorizontalAlignment="Left" ToolTipService.ToolTip="保存草稿路线" AutomationProperties.Name="保存草稿路线">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE74E;" FontSize="14" />
+                                                    <TextBlock x:Name="SaveRouteButtonText" Text="保存" />
+                                                </StackPanel>
+                                            </Button>
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -278,14 +351,14 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="8">
                                     <TextBlock x:Name="TaskFlowsTitleText" Text="任务流" FontSize="24" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="TaskFlowsDescriptionText" Text="可复用的一组步骤；开始整组后生成一条路线。" Foreground="#66706A" />
+                                    <TextBlock x:Name="TaskFlowsDescriptionText" Text="可复用的一组步骤；开始整组后生成一条路线。" Foreground="#7C7C78" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
-                                    <Button x:Name="RoutesListSwitcherButton" Content="路线" Click="RoutesViewButton_Click" Padding="10,6" MinHeight="34" />
-                                    <Button x:Name="TaskFlowsListSwitcherButton" Content="任务流" Click="TaskFlowsViewButton_Click" Padding="10,6" MinHeight="34" />
+                                    <Button x:Name="RoutesListSwitcherButton" Content="路线" Click="RoutesViewButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
+                                    <Button x:Name="TaskFlowsListSwitcherButton" Content="任务流" Click="TaskFlowsViewButton_Click" Style="{StaticResource PlanningNavItemStyle}" />
                                 </StackPanel>
                             </Grid>
-                            <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E1E6E0" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,16,0,0">
+                            <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="16" Margin="0,16,0,0">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                     <StackPanel x:Name="TaskFlowsPanel" Spacing="10" />
                                 </ScrollViewer>
@@ -301,7 +374,7 @@
                                 <RowDefinition x:Name="InboxListRow" Height="*" />
                                 <RowDefinition x:Name="InboxDetailRow" Height="0" />
                             </Grid.RowDefinitions>
-                            <Border x:Name="InboxListSurface" Grid.Row="1" Background="#FFFFFF" BorderBrush="#E1E6E0" BorderThickness="1" CornerRadius="12" Padding="16">
+                            <Border x:Name="InboxListSurface" Grid.Row="1" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="16">
                                 <Grid RowSpacing="16">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -313,9 +386,9 @@
                                         <TextBox x:Name="InboxSearchInput" PlaceholderText="搜索原文或整理内容" TextChanged="InboxSearchInput_TextChanged" MinHeight="36" />
                                     </StackPanel>
                                     <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
-                                        <Button x:Name="InboxAllButton" Content="全部" Click="InboxFilterButton_Click" Tag="All" Padding="10,6" MinHeight="34" />
-                                        <Button x:Name="InboxUnorganizedButton" Content="未整理" Click="InboxFilterButton_Click" Tag="Unorganized" Padding="10,6" MinHeight="34" />
-                                        <Button x:Name="InboxOrganizedButton" Content="已整理" Click="InboxFilterButton_Click" Tag="Organized" Padding="10,6" MinHeight="34" />
+                                        <Button x:Name="InboxAllButton" Content="全部" Click="InboxFilterButton_Click" Style="{StaticResource PlanningNavItemStyle}" Tag="All" />
+                                        <Button x:Name="InboxUnorganizedButton" Content="未整理" Click="InboxFilterButton_Click" Style="{StaticResource PlanningNavItemStyle}" Tag="Unorganized" />
+                                        <Button x:Name="InboxOrganizedButton" Content="已整理" Click="InboxFilterButton_Click" Style="{StaticResource PlanningNavItemStyle}" Tag="Organized" />
                                     </StackPanel>
                                     <ScrollViewer x:Name="InboxListScrollViewer" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel x:Name="InboxPanel" Spacing="10" />
@@ -324,7 +397,12 @@
                             </Border>
                             <Grid Grid.Row="1" Grid.Column="1" x:Name="InboxDetailWorkspace" VerticalAlignment="Stretch">
                                 <StackPanel x:Name="InboxDetailPanel" Spacing="16" Padding="0,48,0,0" VerticalAlignment="Top" />
-                                <Button x:Name="InboxBackButton" Content="返回收件箱列表" Click="InboxBackButton_Click" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" BorderBrush="Transparent" Padding="12,8" MinHeight="36" />
+                                <Button x:Name="InboxBackButton" Click="InboxBackButton_Click" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top" Style="{StaticResource PlanningTextButtonStyle}" ToolTipService.ToolTip="返回收件箱列表" AutomationProperties.Name="返回收件箱列表">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE72B;" FontSize="14" />
+                                        <TextBlock Text="返回" />
+                                    </StackPanel>
+                                </Button>
                             </Grid>
                         </Grid>
                         <Grid Grid.Row="1" Grid.Column="1" x:Name="ArchiveWorkspace" Padding="32,24" VerticalAlignment="Top">
@@ -332,16 +410,16 @@
                                 <StackPanel Spacing="18" MaxWidth="760">
                                     <StackPanel Spacing="6">
                                         <TextBlock x:Name="ArchiveTitleText" Text="归档" FontSize="24" FontWeight="SemiBold" />
-                                        <TextBlock x:Name="ArchiveDescriptionText" Text="归档内容会保留，并可在规划中恢复。恢复只移出归档，不会设为当前路线或改变返回点。" Foreground="#66706A" TextWrapping="Wrap" />
-                                        <TextBlock x:Name="ArchivePlaceholderText" Text="当前版本会在路线和收件箱条目中显示归档状态。" Foreground="#66706A" />
+                                        <TextBlock x:Name="ArchiveDescriptionText" Text="归档内容会保留，并可在规划中恢复。恢复只移出归档，不会设为当前路线或改变返回点。" Foreground="#7C7C78" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="ArchivePlaceholderText" Text="当前版本会在路线和收件箱条目中显示归档状态。" Foreground="#7C7C78" />
                                     </StackPanel>
-                                    <Border Background="#FFFFFF" BorderBrush="#E1E6E0" BorderThickness="1" CornerRadius="8" Padding="18">
+                                    <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="18">
                                         <StackPanel Spacing="12">
                                             <TextBlock Text="已归档路线" FontSize="20" FontWeight="SemiBold" />
                                             <StackPanel x:Name="ArchivedRoutesPanel" Spacing="10" />
                                         </StackPanel>
                                     </Border>
-                                    <Border Background="#FFFFFF" BorderBrush="#E1E6E0" BorderThickness="1" CornerRadius="8" Padding="18">
+                                    <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="18">
                                         <StackPanel Spacing="12">
                                             <TextBlock Text="已归档收件箱条目" FontSize="20" FontWeight="SemiBold" />
                                             <StackPanel x:Name="ArchivedCapturesPanel" Spacing="10" />
@@ -354,40 +432,60 @@
 
                     <StackPanel x:Name="SettingsPanel" MaxWidth="620" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="32" Spacing="18">
                         <TextBlock x:Name="SettingsTitleText" Text="设置" FontSize="30" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <Border Background="#FFFFFF" BorderBrush="#D8DED7" BorderThickness="1" CornerRadius="8" Padding="28">
+                        <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="28">
                             <StackPanel Spacing="14">
                                 <TextBlock x:Name="LanguageTitleText" Text="语言" FontSize="18" FontWeight="SemiBold" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Name="LanguageSystemButton" Content="跟随系统" Click="LanguagePreferenceButton_Click" Tag="FollowSystem" Padding="12,8" MinHeight="36" />
-                                    <Button x:Name="LanguageChineseButton" Content="简体中文" Click="LanguagePreferenceButton_Click" Tag="SimplifiedChinese" Padding="12,8" MinHeight="36" />
-                                    <Button x:Name="LanguageEnglishButton" Content="English" Click="LanguagePreferenceButton_Click" Tag="English" Padding="12,8" MinHeight="36" />
+                                    <Button x:Name="LanguageSystemButton" Content="跟随系统" Click="LanguagePreferenceButton_Click" Style="{StaticResource PlanningNavItemStyle}" Tag="FollowSystem" />
+                                    <Button x:Name="LanguageChineseButton" Content="简体中文" Click="LanguagePreferenceButton_Click" Style="{StaticResource PlanningNavItemStyle}" Tag="SimplifiedChinese" />
+                                    <Button x:Name="LanguageEnglishButton" Content="English" Click="LanguagePreferenceButton_Click" Style="{StaticResource PlanningNavItemStyle}" Tag="English" />
                                 </StackPanel>
-                                <TextBlock x:Name="LanguageCurrentText" FontWeight="SemiBold" Foreground="#2A5A3B" />
-                                <TextBlock x:Name="LanguageDescriptionText" Foreground="#66706A" TextWrapping="Wrap" />
+                                <TextBlock x:Name="LanguageCurrentText" FontWeight="SemiBold" Foreground="#2F5D43" />
+                                <TextBlock x:Name="LanguageDescriptionText" Foreground="#7C7C78" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
-                        <Button x:Name="CloseSettingsButton" Content="返回" Click="CloseSettingsButton_Click" Background="#FFFFFF" Foreground="#202521" BorderBrush="#D8DED7" BorderThickness="1" Padding="16,10" MinHeight="42" HorizontalAlignment="Center" />
+                        <Button x:Name="CloseSettingsButton" Click="CloseSettingsButton_Click" Style="{StaticResource PlanningTextButtonStyle}" HorizontalAlignment="Center" ToolTipService.ToolTip="返回" AutomationProperties.Name="返回">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE72B;" FontSize="14" />
+                                <TextBlock x:Name="CloseSettingsButtonText" Text="返回" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>
 
         </Grid>
 
-        <Border x:Name="BottomActionBar" Grid.Row="2" Background="#FFFFFF" BorderBrush="#E1E6E0" BorderThickness="0,1,0,0" Padding="24,7">
-            <Button x:Name="CaptureFooterButton" Content="捕捉想法" Click="OpenCaptureButton_Click" MaxWidth="520" CornerRadius="22" Background="#F5F7F4" Foreground="#385D44" BorderBrush="#D8DED7" BorderThickness="1" Padding="22,10" MinHeight="42" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" />
+        <Border x:Name="BottomActionBar" Grid.Row="2" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="0,1,0,0" Padding="24,7">
+            <Button x:Name="CaptureFooterButton" Click="OpenCaptureButton_Click" MaxWidth="520" CornerRadius="21" Background="#F4F4F1" Foreground="#3A3A38" BorderBrush="#E6E6E2" BorderThickness="1" Padding="22,10" MinHeight="42" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTipService.ToolTip="捕捉想法" AutomationProperties.Name="捕捉想法">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE70F;" FontSize="14" />
+                    <TextBlock x:Name="CaptureFooterText" />
+                </StackPanel>
+            </Button>
         </Border>
 
         <Grid x:Name="CaptureOverlay" Grid.RowSpan="3" Visibility="Collapsed" Background="#66000000" Canvas.ZIndex="20" TabFocusNavigation="Cycle">
-            <Border x:Name="CaptureDrawer" MaxWidth="410" HorizontalAlignment="Right" VerticalAlignment="Stretch" Background="#FFFFFF" BorderBrush="#D8DED7" BorderThickness="1,0,0,0" Padding="24">
+            <Border x:Name="CaptureDrawer" MaxWidth="410" HorizontalAlignment="Right" VerticalAlignment="Stretch" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1,0,0,0" Padding="24">
                 <StackPanel Spacing="14">
                     <TextBlock Text="捕捉想法" FontSize="22" FontWeight="SemiBold" />
-                    <TextBlock Text="这不会改变当前路线或当前动作。" Foreground="#66706A" TextWrapping="Wrap" />
-                    <Border x:Name="CaptureInputSurface" Background="#FFFFFF" BorderBrush="#B8C4B9" BorderThickness="1" CornerRadius="12" MinHeight="160">
+                    <TextBlock Text="这不会改变当前路线或当前动作。" Foreground="#7C7C78" TextWrapping="Wrap" />
+                    <Border x:Name="CaptureInputSurface" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="12" MinHeight="160">
                         <TextBox x:Name="CaptureInput" Background="Transparent" BorderThickness="0" Padding="14,10" FontFamily="Microsoft YaHei UI" FontSize="15" PlaceholderText="写下想法……" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" />
                     </Border>
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button Content="保存" Click="CaptureButton_Click" Background="#4A845E" Foreground="White" BorderBrush="#4A845E" Padding="18,10" MinHeight="42" />
-                        <Button Content="取消" Click="CloseCaptureButton_Click" Background="#FFFFFF" Foreground="#202521" BorderBrush="#D8DED7" BorderThickness="1" Padding="16,10" MinHeight="42" />
+                        <Button Click="CaptureButton_Click" Style="{StaticResource PlanningPrimaryButtonStyle}" ToolTipService.ToolTip="保存" AutomationProperties.Name="保存">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE74E;" FontSize="14" />
+                                <TextBlock Text="保存" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="CloseCaptureButton_Click" Style="{StaticResource PlanningTextButtonStyle}" ToolTipService.ToolTip="取消" AutomationProperties.Name="取消">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="14" />
+                                <TextBlock Text="取消" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </StackPanel>
             </Border>

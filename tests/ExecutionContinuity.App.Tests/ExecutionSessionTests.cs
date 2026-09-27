@@ -248,7 +248,7 @@ public sealed class ExecutionSessionTests
         Assert.Contains("x:Name=\"BlockInputSurface\"", xaml);
         Assert.Contains("x:Name=\"PauseNoteInputSurface\"", xaml);
         Assert.Contains("x:Name=\"CaptureInputSurface\"", xaml);
-        Assert.Contains("Background=\"#FFFFFF\" BorderBrush=\"#B8C4B9\" BorderThickness=\"1\" CornerRadius=\"8\"", xaml);
+        Assert.Contains("Background=\"#FFFFFF\" BorderBrush=\"#E6E6E2\" BorderThickness=\"1\" CornerRadius=\"12\"", xaml);
         Assert.Contains("x:Name=\"RouteTitleInput\" Background=\"Transparent\" BorderThickness=\"0\"", xaml);
         Assert.Equal(9, xaml.Split("Background=\"Transparent\" BorderThickness=\"0\" Padding=\"14,10\" FontFamily=\"Microsoft YaHei UI\" FontSize=\"15\"").Length - 1);
         Assert.Contains("x:Name=\"RouteListColumn\"", xaml);
@@ -390,8 +390,8 @@ public sealed class ExecutionSessionTests
         var code = File.ReadAllText(codePath);
 
         Assert.Contains("x:Name=\"ModeSelectionIndicator\"", xaml);
-        Assert.Contains("<Border Grid.Column=\"1\" Background=\"#F0F3EE\" CornerRadius=\"18\"", xaml);
-        Assert.Contains("x:Name=\"ModeSelectionIndicator\"\n                            Width=\"100\"\n                            Background=\"#4A845E\"\n                            CornerRadius=\"18\"", normalizedXaml);
+        Assert.Contains("<Border Grid.Column=\"1\" Background=\"#F4F4F1\" CornerRadius=\"18\"", xaml);
+        Assert.Contains("x:Name=\"ModeSelectionIndicator\"\n                            Width=\"100\"\n                            Background=\"#5C9A72\"\n                            CornerRadius=\"18\"", normalizedXaml);
         Assert.Contains("x:Name=\"ModeSelectionTransform\"", xaml);
         Assert.Contains("TimeSpan.FromMilliseconds(300)", code);
         Assert.Contains("Storyboard.SetTargetProperty(animation, \"X\")", code);
@@ -410,7 +410,7 @@ public sealed class ExecutionSessionTests
         var xaml = File.ReadAllText(xamlPath);
 
         Assert.Contains(
-            "<Border Background=\"#FFFFFF\" CornerRadius=\"8\" BorderBrush=\"#4A845E\" BorderThickness=\"4,1,1,1\" Padding=\"20\">",
+            "<Border Background=\"#FFFFFF\" BorderBrush=\"#E6E6E2\" BorderThickness=\"1\" CornerRadius=\"16\" Padding=\"20\">",
             xaml);
     }
 
@@ -516,7 +516,15 @@ public sealed class ExecutionSessionTests
         var mergedDictionaries = Assert.Single(resourceDictionary.Elements(presentation + "ResourceDictionary.MergedDictionaries"));
         Assert.Single(mergedDictionaries.Elements(controls + "XamlControlsResources"));
         Assert.Equal(
-            ["PlanningDestructiveButtonStyle", "PlanningPrimaryButtonStyle", "PlanningSecondaryButtonStyle"],
+            [
+                "PlanningDestructiveButtonStyle",
+                "PlanningIconButtonStyle",
+                "PlanningNavItemSelectedStyle",
+                "PlanningNavItemStyle",
+                "PlanningPrimaryButtonStyle",
+                "PlanningSecondaryButtonStyle",
+                "PlanningTextButtonStyle"
+            ],
             resourceDictionary.Elements(presentation + "Style")
                 .Select(style => (string)style.Attribute(xamlNamespace + "Key")!)
                 .OrderBy(key => key)
@@ -533,10 +541,15 @@ public sealed class ExecutionSessionTests
         Assert.Contains("ShowClearStepConfirmation", code);
         Assert.Contains("x:Key=\"PlanningPrimaryButtonStyle\"", resources);
         Assert.Contains("x:Key=\"PlanningSecondaryButtonStyle\"", resources);
+        Assert.Contains("x:Key=\"PlanningTextButtonStyle\"", resources);
+        Assert.Contains("x:Key=\"PlanningIconButtonStyle\"", resources);
+        Assert.Contains("x:Key=\"PlanningNavItemStyle\"", resources);
+        Assert.Contains("x:Key=\"PlanningNavItemSelectedStyle\"", resources);
         Assert.Contains("x:Key=\"PlanningDestructiveButtonStyle\"", resources);
         Assert.Contains("PointerOver", resources);
-        Assert.Contains("#427A56", resources);
-        Assert.Contains("#386A49", resources);
+        Assert.Contains("#528C67", resources);
+        Assert.Contains("#4A8060", resources);
+        Assert.Contains("#E4EFE7", resources);
         Assert.Contains("FocusRing", resources);
         Assert.DoesNotContain("#FFFFFF\" />\n                            </VisualState.Setters>", resources);
     }

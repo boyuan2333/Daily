@@ -415,6 +415,39 @@ public sealed class ExecutionSessionTests
     }
 
     [Fact]
+    public void Scrollable_pages_anchor_overflow_at_the_scroll_origin_and_the_inbox_detail_keeps_its_own_scroller()
+    {
+        var xamlPath = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory,
+            "..", "..", "..", "..", "..",
+            "src", "ExecutionContinuity.App", "MainWindow.xaml"));
+        var xaml = File.ReadAllText(xamlPath);
+        var normalized = xaml.ReplaceLineEndings("\n");
+
+        // These three pages live inside MainContentScrollViewer. A Center-aligned panel pushes its own
+        // top above the scroll origin once its content is taller than the viewport, which makes that
+        // part unreachable; Top keeps the whole page scrollable.
+        Assert.Contains(
+            "<StackPanel x:Name=\"GuidePanel\" MaxWidth=\"760\" HorizontalAlignment=\"Stretch\" VerticalAlignment=\"Top\"",
+            xaml);
+        Assert.Contains(
+            "<StackPanel x:Name=\"NoActivePanel\" MaxWidth=\"620\" HorizontalAlignment=\"Stretch\" VerticalAlignment=\"Top\"",
+            xaml);
+        Assert.Contains(
+            "<StackPanel x:Name=\"SettingsPanel\" MaxWidth=\"620\" HorizontalAlignment=\"Stretch\" VerticalAlignment=\"Top\"",
+            xaml);
+
+        // The inbox detail pane is not hosted by a workspace scroll viewer (unlike the route editor,
+        // task board, review timeline, archive and the inbox list), so it must carry its own.
+        var inboxDetailIndex = normalized.IndexOf("<StackPanel x:Name=\"InboxDetailPanel\"", StringComparison.Ordinal);
+        Assert.True(inboxDetailIndex > 0, "InboxDetailPanel should exist in MainWindow.xaml");
+        var precedingWindow = normalized[Math.Max(0, inboxDetailIndex - 200)..inboxDetailIndex];
+        Assert.Contains(
+            "<ScrollViewer VerticalScrollBarVisibility=\"Auto\" HorizontalScrollBarVisibility=\"Disabled\">",
+            precedingWindow);
+    }
+
+    [Fact]
     public void Capture_context_lock_preserves_the_origin_while_the_surface_is_open()
     {
         var routeId = Guid.NewGuid();

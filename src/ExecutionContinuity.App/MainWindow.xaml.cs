@@ -22,6 +22,8 @@ public sealed partial class MainWindow : Window
     private readonly CaptureContextLock _captureContext = new();
     private static readonly SolidColorBrush SelectedButtonBrush = new(Windows.UI.Color.FromArgb(0xFF, 0x5C, 0x9A, 0x72));
     private static readonly SolidColorBrush SelectedRowBrush = new(Windows.UI.Color.FromArgb(0xFF, 0xE4, 0xEF, 0xE7));
+    private static readonly SolidColorBrush HairlineBrush = new(Windows.UI.Color.FromArgb(0xFF, 0xE6, 0xE6, 0xE2));
+    private static readonly SolidColorBrush MutedTextBrush = new(Windows.UI.Color.FromArgb(0xFF, 0x7C, 0x7C, 0x78));
     private static readonly SolidColorBrush TransparentBrush = new(Colors.Transparent);
     private static readonly SolidColorBrush WhiteBrush = new(Colors.White);
     private static readonly SolidColorBrush TextBrush = new(Windows.UI.Color.FromArgb(0xFF, 0x7C, 0x7C, 0x78));
@@ -292,7 +294,7 @@ public sealed partial class MainWindow : Window
                 RouteListPanel.Children.Add(new Border
                 {
                     Background = new SolidColorBrush(Colors.White),
-                    BorderBrush = new SolidColorBrush(Colors.LightGray),
+                    BorderBrush = HairlineBrush,
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(16),
                     Padding = new Thickness(12),
@@ -494,7 +496,7 @@ public sealed partial class MainWindow : Window
             TaskFlowsPanel.Children.Add(new Border
             {
                 Background = new SolidColorBrush(Colors.White),
-                BorderBrush = new SolidColorBrush(Colors.LightGray),
+                BorderBrush = HairlineBrush,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(16),
                 Padding = new Thickness(12),
@@ -592,7 +594,7 @@ public sealed partial class MainWindow : Window
         return new Border
         {
             Background = new SolidColorBrush(Colors.White),
-            BorderBrush = new SolidColorBrush(Colors.LightGray),
+            BorderBrush = HairlineBrush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(16),
             Padding = new Thickness(12),
@@ -651,7 +653,7 @@ public sealed partial class MainWindow : Window
             ReviewTimelinePanel.Children.Add(new Border
             {
                 Background = new SolidColorBrush(Colors.White),
-                BorderBrush = new SolidColorBrush(Colors.LightGray),
+                BorderBrush = HairlineBrush,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(16),
                 Padding = new Thickness(12),
@@ -680,7 +682,7 @@ public sealed partial class MainWindow : Window
         target.Children.Add(new Border
         {
             Background = SelectedRowBrush,
-            BorderBrush = new SolidColorBrush(Colors.LightGray),
+            BorderBrush = HairlineBrush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Padding = new Thickness(10),
@@ -768,12 +770,12 @@ public sealed partial class MainWindow : Window
         if (capture is null)
         {
             InboxDetailPanel.Children.Add(new TextBlock { Text = T("选择一条已捕捉的想法进行查看。", "Select a captured idea to view it."), FontSize = 24, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-            InboxDetailPanel.Children.Add(new TextBlock { Text = T("底部栏随时可以捕捉想法。", "Capture is always available in the bottom bar."), Foreground = new SolidColorBrush(Colors.DimGray) });
+            InboxDetailPanel.Children.Add(new TextBlock { Text = T("底部栏随时可以捕捉想法。", "Capture is always available in the bottom bar."), Foreground = MutedTextBrush });
             return;
         }
 
         InboxDetailPanel.Children.Add(new TextBlock { Text = T("已捕捉的想法", "Captured idea"), FontSize = 24, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        InboxDetailPanel.Children.Add(new TextBlock { Text = $"{T("捕捉时间", "Captured at")}：{capture.CapturedAt.LocalDateTime:g}", Foreground = new SolidColorBrush(Colors.DimGray) });
+        InboxDetailPanel.Children.Add(new TextBlock { Text = $"{T("捕捉时间", "Captured at")}：{capture.CapturedAt.LocalDateTime:g}", Foreground = MutedTextBrush });
 
         InboxDetailPanel.Children.Add(new TextBlock { Text = T("整理后内容", "Organized content"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 0) });
         _organizedCaptureId = capture.Id;
@@ -800,7 +802,7 @@ public sealed partial class MainWindow : Window
         var original = new Border
         {
             Background = new SolidColorBrush(Colors.White),
-            BorderBrush = new SolidColorBrush(Colors.LightGray),
+            BorderBrush = HairlineBrush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(16),
             Padding = new Thickness(20),

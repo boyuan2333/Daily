@@ -41,7 +41,7 @@
         <Grid Grid.Row="1" x:Name="ContentGrid">
             <ScrollViewer x:Name="MainContentScrollViewer" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <Grid>
-                    <StackPanel x:Name="GuidePanel" MaxWidth="760" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="32,40,32,56" Spacing="18">
+                    <StackPanel x:Name="GuidePanel" MaxWidth="760" HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="32,40,32,56" Spacing="18">
                         <StackPanel HorizontalAlignment="Center" Spacing="4">
                             <TextBlock x:Name="GuideRouteText" Foreground="#3A3A38" FontWeight="SemiBold" HorizontalAlignment="Center" />
                             <TextBlock x:Name="GuideProgressText" Foreground="#7C7C78" HorizontalAlignment="Center" />
@@ -158,7 +158,7 @@
                         </Border>
                     </StackPanel>
 
-                    <StackPanel x:Name="NoActivePanel" MaxWidth="620" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="32" Spacing="18">
+                    <StackPanel x:Name="NoActivePanel" MaxWidth="620" HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="32" Spacing="18">
                         <Border Width="82" Height="82" Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" HorizontalAlignment="Center">
                             <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE8F1;" FontSize="30" Foreground="#5C9A72" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
@@ -396,7 +396,9 @@
                                 </Grid>
                             </Border>
                             <Grid Grid.Row="1" Grid.Column="1" x:Name="InboxDetailWorkspace" VerticalAlignment="Stretch">
-                                <StackPanel x:Name="InboxDetailPanel" Spacing="16" Padding="0,48,0,0" VerticalAlignment="Top" />
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel x:Name="InboxDetailPanel" Spacing="16" Padding="0,48,0,0" VerticalAlignment="Top" />
+                                </ScrollViewer>
                                 <Button x:Name="InboxBackButton" Click="InboxBackButton_Click" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top" Style="{StaticResource PlanningTextButtonStyle}" ToolTipService.ToolTip="返回收件箱列表" AutomationProperties.Name="返回收件箱列表">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE72B;" FontSize="14" />
@@ -430,7 +432,7 @@
                         </Grid>
                     </Grid>
 
-                    <StackPanel x:Name="SettingsPanel" MaxWidth="620" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="32" Spacing="18">
+                    <StackPanel x:Name="SettingsPanel" MaxWidth="620" HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="32" Spacing="18">
                         <TextBlock x:Name="SettingsTitleText" Text="设置" FontSize="30" FontWeight="SemiBold" HorizontalAlignment="Center" />
                         <Border Background="#FFFFFF" BorderBrush="#E6E6E2" BorderThickness="1" CornerRadius="16" Padding="28">
                             <StackPanel Spacing="14">

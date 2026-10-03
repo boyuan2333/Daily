@@ -212,4 +212,4 @@ The command is a safe transition into route choice, not a route choice itself. G
 
 The following UX details still require discussion before producing a Stitch prompt:
 
-- the visual reference direction and desired level of departure from native WinUI styling.
+- ~~the visual reference direction and desired level of departure from native WinUI styling~~ — **Resolved 2026-09-27**: the visual direction is confirmed as **Direction C (Notion + restrained claymorphism)**. See `DAILY_UI_UPDATE_NOTES.md §十三` and the accepted Flow 48 baseline in `MANUAL_ACCEPTANCE.md`.

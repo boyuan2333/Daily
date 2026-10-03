@@ -20,13 +20,14 @@ public sealed partial class MainWindow : Window
 
     private readonly ExecutionSession _session;
     private readonly CaptureContextLock _captureContext = new();
-    private static readonly SolidColorBrush SelectedButtonBrush = new(Windows.UI.Color.FromArgb(0xFF, 0x5C, 0x9A, 0x72));
-    private static readonly SolidColorBrush SelectedRowBrush = new(Windows.UI.Color.FromArgb(0xFF, 0xE4, 0xEF, 0xE7));
+    private static readonly SolidColorBrush SelectedButtonBrush = new(Windows.UI.Color.FromArgb(0xFF, 0xE6, 0xE6, 0xE2));
+    private static readonly SolidColorBrush SelectedRowBrush = new(Windows.UI.Color.FromArgb(0xFF, 0xF4, 0xF4, 0xF1));
     private static readonly SolidColorBrush HairlineBrush = new(Windows.UI.Color.FromArgb(0xFF, 0xE6, 0xE6, 0xE2));
     private static readonly SolidColorBrush MutedTextBrush = new(Windows.UI.Color.FromArgb(0xFF, 0x7C, 0x7C, 0x78));
     private static readonly SolidColorBrush TransparentBrush = new(Colors.Transparent);
     private static readonly SolidColorBrush WhiteBrush = new(Colors.White);
     private static readonly SolidColorBrush TextBrush = new(Windows.UI.Color.FromArgb(0xFF, 0x7C, 0x7C, 0x78));
+    private static readonly SolidColorBrush StrongTextBrush = new(Windows.UI.Color.FromArgb(0xFF, 0x3A, 0x3A, 0x38));
     private DispatcherQueueTimer? _statusTimer;
     private bool? _modeIndicatorPlanningSelection;
     private bool _planningMode;
@@ -178,26 +179,25 @@ public sealed partial class MainWindow : Window
         var routesSection = _planningDestination == PlanningDestination.Routes;
         var showingTaskFlows = routesSection && _routesSectionView == RoutesSectionView.TaskFlows;
         TasksWorkspace.Visibility = ToVisibility(_planningDestination == PlanningDestination.Tasks);
+        RoutesSectionRoot.Visibility = ToVisibility(routesSection);
         RoutesWorkspace.Visibility = ToVisibility(routesSection && !showingTaskFlows);
         TaskFlowsWorkspace.Visibility = ToVisibility(showingTaskFlows);
         InboxWorkspace.Visibility = ToVisibility(_planningDestination == PlanningDestination.Inbox);
         ReviewWorkspace.Visibility = ToVisibility(_planningDestination == PlanningDestination.Review);
         ArchiveWorkspace.Visibility = ToVisibility(_planningDestination == PlanningDestination.Archive);
         SyncNavigationSelection();
-        SetSelected(RoutesListViewButton, _routesSectionView == RoutesSectionView.Routes);
-        SetSelected(TaskFlowsListViewButton, _routesSectionView == RoutesSectionView.TaskFlows);
-        SetSelected(RoutesListSwitcherButton, _routesSectionView == RoutesSectionView.Routes);
-        SetSelected(TaskFlowsListSwitcherButton, _routesSectionView == RoutesSectionView.TaskFlows);
-        SetSelected(RoutesByStatusButton, !_groupRoutesByProject);
-        SetSelected(RoutesByProjectButton, _groupRoutesByProject);
-        SetSelected(TasksCalendarButton, _tasksView == TasksView.Calendar);
-        SetSelected(TasksListButton, _tasksView == TasksView.List);
+        SetSegmentedSelected(RoutesListViewButton, _routesSectionView == RoutesSectionView.Routes);
+        SetSegmentedSelected(TaskFlowsListViewButton, _routesSectionView == RoutesSectionView.TaskFlows);
+        SetSegmentedSelected(RoutesByStatusButton, !_groupRoutesByProject);
+        SetSegmentedSelected(RoutesByProjectButton, _groupRoutesByProject);
+        SetSegmentedSelected(TasksCalendarButton, _tasksView == TasksView.Calendar);
+        SetSegmentedSelected(TasksListButton, _tasksView == TasksView.List);
         RenderReviewTimeline();
         RenderTaskBoard();
         RenderTaskFlows();
-        SetSelected(InboxAllButton, _inboxFilter == InboxFilter.All);
-        SetSelected(InboxUnorganizedButton, _inboxFilter == InboxFilter.Unorganized);
-        SetSelected(InboxOrganizedButton, _inboxFilter == InboxFilter.Organized);
+        SetSegmentedSelected(InboxAllButton, _inboxFilter == InboxFilter.All);
+        SetSegmentedSelected(InboxUnorganizedButton, _inboxFilter == InboxFilter.Unorganized);
+        SetSegmentedSelected(InboxOrganizedButton, _inboxFilter == InboxFilter.Organized);
         RenderDraftSteps();
         RouteListPanel.Children.Clear();
         var matchingRouteIds = RouteListPresentation.Search(_session.State, _routeSearchText)
@@ -223,13 +223,16 @@ public sealed partial class MainWindow : Window
             foreach (var route in section.Routes)
             {
                 var item = RouteListPresentation.Describe(_session.State, route);
+                var selected = route.Id == _responsivePlanning.Routes.SelectedItemId;
                 var line = new StackPanel { Spacing = 6 };
-                line.Children.Add(new TextBlock
+
+                var selectContent = new StackPanel { Spacing = 6 };
+                selectContent.Children.Add(new TextBlock
                 {
                     Text = route.Title,
                     Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"]
                 });
-                line.Children.Add(new TextBlock
+                selectContent.Children.Add(new TextBlock
                 {
                     Text = $"{item.NextAction} · {item.ProgressText} {T("步", "steps")}",
                     TextWrapping = TextWrapping.Wrap,
@@ -237,42 +240,26 @@ public sealed partial class MainWindow : Window
                 });
                 if (item.PausedAt is DateTimeOffset pausedAt)
                 {
-                    line.Children.Add(new TextBlock
+                    selectContent.Children.Add(new TextBlock
                     {
                         Text = $"{T("暂停于", "Paused at")}：{pausedAt.LocalDateTime:g}",
                         Opacity = 0.62
                     });
                 }
 
-                var primary = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-                primary.Children.Add(RowAction(T("查看", "View"), route.Id, OpenRouteDetailButton_Click));
-                if (route.Lifecycle != RouteLifecycle.Archived)
+                var select = new Button
                 {
-                    primary.Children.Add(RowAction(T("编辑", "Edit"), route.Id, EditRouteButton_Click));
-                }
-
-                line.Children.Add(primary);
-
-                var secondary = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-                if (route.Lifecycle is RouteLifecycle.Draft or RouteLifecycle.Paused && route.CurrentStep() is not null)
-                {
-                    secondary.Children.Add(RowAction(T("设为当前", "Make current"), route.Id, ActivateRouteButton_Click));
-                }
-
-                if (route.Lifecycle != RouteLifecycle.Archived && route.Steps.Count > 0)
-                {
-                    secondary.Children.Add(RowAction(T("存为任务流", "Save as task flow"), route.Id, SaveTaskFlowFromRouteButton_Click));
-                }
-
-                if (route.Id != _session.State.Execution.ActiveRouteId && route.Lifecycle != RouteLifecycle.Archived)
-                {
-                    secondary.Children.Add(RowAction(T("归档", "Archive"), route.Id, ArchiveRouteButton_Click));
-                }
-
-                if (secondary.Children.Count > 0)
-                {
-                    line.Children.Add(secondary);
-                }
+                    Content = selectContent,
+                    Tag = route.Id.ToString(),
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Background = TransparentBrush,
+                    BorderThickness = new Thickness(0),
+                    Padding = new Thickness(0)
+                };
+                AutomationProperties.SetName(select, route.Title);
+                select.Click += OpenRouteDetailButton_Click;
+                line.Children.Add(select);
 
                 if (item.IsPaused)
                 {
@@ -293,8 +280,8 @@ public sealed partial class MainWindow : Window
 
                 RouteListPanel.Children.Add(new Border
                 {
-                    Background = new SolidColorBrush(Colors.White),
-                    BorderBrush = HairlineBrush,
+                    Background = selected ? SelectedRowBrush : WhiteBrush,
+                    BorderBrush = selected ? SelectedButtonBrush : HairlineBrush,
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(16),
                     Padding = new Thickness(12),
@@ -359,6 +346,7 @@ public sealed partial class MainWindow : Window
         }
 
         RenderInboxDetail(visibleCaptures.SingleOrDefault(capture => capture.Id == _responsivePlanning.Inbox.SelectedItemId));
+        RenderRouteDetail(_session.State.Routes.SingleOrDefault(route => route.Id == _responsivePlanning.Routes.SelectedItemId));
         RenderArchive();
         UpdatePlanningLayout(PlanningPanel.ActualWidth);
     }
@@ -414,6 +402,19 @@ public sealed partial class MainWindow : Window
     {
         _routesSectionView = RoutesSectionView.Routes;
         RenderPlanning();
+    }
+
+    private void NewRouteButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_captureContext.CanChangeUnderlyingContext)
+        {
+            return;
+        }
+
+        ClearRouteEditor();
+        RouteEditorTitleText.Text = T("新建路线", "New route");
+        _responsivePlanning = _responsivePlanning.OpenRouteForCreate();
+        Render();
     }
 
     private void TaskFlowsViewButton_Click(object sender, RoutedEventArgs e)
@@ -610,18 +611,6 @@ public sealed partial class MainWindow : Window
             ? null
             : new DateTimeOffset(value.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
-    private static Button RowAction(string text, Guid routeId, RoutedEventHandler handler)
-    {
-        var button = new Button
-        {
-            Content = text,
-            Tag = routeId.ToString(),
-            Style = SharedStyle("PlanningTextButtonStyle")
-        };
-        button.Click += handler;
-        return button;
-    }
-
     private void RenderReviewTimeline()
     {
         ReviewTimelinePanel.Children.Clear();
@@ -684,7 +673,7 @@ public sealed partial class MainWindow : Window
             Background = SelectedRowBrush,
             BorderBrush = HairlineBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(10),
             Child = context
         });
@@ -816,20 +805,20 @@ public sealed partial class MainWindow : Window
             Tag = capture.Id.ToString(),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Background = new SolidColorBrush(ColorHelper.FromArgb(255, 228, 239, 231)),
-            BorderBrush = new SolidColorBrush(ColorHelper.FromArgb(255, 211, 229, 217)),
+            Background = WhiteBrush,
+            BorderBrush = HairlineBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(16, 14, 16, 14)
         };
         var convertLayout = new Grid { ColumnSpacing = 14 };
         convertLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         convertLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var convertCopy = new StackPanel { Spacing = 4 };
-        convertCopy.Children.Add(new TextBlock { Text = T("整理为路线草稿", "Organize into a draft route"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 16, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 47, 93, 67)) });
+        convertCopy.Children.Add(new TextBlock { Text = T("整理为路线草稿", "Organize into a draft route"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 16, Foreground = StrongTextBrush });
         convertCopy.Children.Add(new TextBlock { Text = T("带入规划继续整理，原始想法仍会保留。", "Continue organizing in planning; the original idea is kept."), TextWrapping = TextWrapping.Wrap, Opacity = 0.72 });
         convertLayout.Children.Add(convertCopy);
-        var convertIcon = new FontIcon { FontFamily = new FontFamily("Segoe Fluent Icons"), Glyph = "\uE8A7", FontSize = 20, Foreground = new SolidColorBrush(ColorHelper.FromArgb(255, 47, 93, 67)) };
+        var convertIcon = new FontIcon { FontFamily = new FontFamily("Segoe Fluent Icons"), Glyph = "\uE8A7", FontSize = 20, Foreground = StrongTextBrush };
         Grid.SetColumn(convertIcon, 1);
         convertLayout.Children.Add(convertIcon);
         convert.Content = convertLayout;
@@ -871,6 +860,193 @@ public sealed partial class MainWindow : Window
             RestorePlanningListContext();
         }
     }
+    private void RenderRouteDetail(Route? route)
+    {
+        RouteDetailPanel.Children.Clear();
+        if (route is null)
+        {
+            var emptyTitle = new TextBlock
+            {
+                Text = T("选择一条路线查看详情。", "Select a route to view its details."),
+                FontSize = 24,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
+            };
+            ToolTipService.SetToolTip(emptyTitle, T(
+                "编辑、设为当前与归档都从详情开始。",
+                "Editing, making current, and archiving all start from the detail view."));
+            RouteDetailPanel.Children.Add(emptyTitle);
+            return;
+        }
+
+        var item = RouteListPresentation.Describe(_session.State, route);
+        var isActive = route.Lifecycle == RouteLifecycle.Active;
+
+        var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        titleRow.Children.Add(new TextBlock
+        {
+            Text = route.Title,
+            FontSize = 24,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap
+        });
+        if (isActive)
+        {
+            var badge = new Border
+            {
+                Background = SelectedRowBrush,
+                BorderBrush = SelectedButtonBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(10, 4, 10, 4),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = T("当前路线", "Current route"),
+                    FontSize = 13,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Foreground = StrongTextBrush
+                }
+            };
+            AutomationProperties.SetName(badge, T("当前路线", "Current route"));
+            titleRow.Children.Add(badge);
+        }
+
+        RouteDetailPanel.Children.Add(titleRow);
+        RouteDetailPanel.Children.Add(new TextBlock
+        {
+            Text = LifecycleText(route.Lifecycle),
+            Foreground = MutedTextBrush
+        });
+        if (RouteListPresentation.ProjectName(_session.State, route) is string projectName)
+        {
+            RouteDetailPanel.Children.Add(new TextBlock
+            {
+                Text = $"{T("项目", "Project")}：{projectName}",
+                Foreground = MutedTextBrush
+            });
+        }
+
+        var currentStep = route.CurrentStep();
+        RouteDetailPanel.Children.Add(new TextBlock
+        {
+            Text = T("步骤", "Steps"),
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Margin = new Thickness(0, 8, 0, 0)
+        });
+        foreach (var step in route.Steps.OrderBy(step => step.Position))
+        {
+            var isCurrent = currentStep is not null && step.Id == currentStep.Id;
+            var stepLine = new StackPanel { Spacing = 4 };
+            stepLine.Children.Add(new TextBlock
+            {
+                Text = $"{step.Position + 1}. {step.Action}",
+                TextWrapping = TextWrapping.Wrap,
+                FontWeight = isCurrent ? Microsoft.UI.Text.FontWeights.SemiBold : default,
+                Opacity = step.IsCompleted ? 0.62 : 1
+            });
+            if (isCurrent)
+            {
+                var expanded = new StackPanel { Spacing = 3 };
+                AddContextLine(expanded, "完成标准", step.CompletionStandard);
+                AddContextLine(expanded, "不要做", step.DoNotDo);
+                if (expanded.Children.Count > 0)
+                {
+                    stepLine.Children.Add(new Border
+                    {
+                        Background = SelectedRowBrush,
+                        BorderBrush = HairlineBrush,
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(8),
+                        Padding = new Thickness(10),
+                        Child = expanded
+                    });
+                }
+            }
+
+            RouteDetailPanel.Children.Add(stepLine);
+        }
+
+        if (item.IsPaused)
+        {
+            var context = new StackPanel { Spacing = 3 };
+            AddContextLine(context, "完成标准", item.CompletionStandard);
+            AddContextLine(context, "不要做", item.DoNotDo);
+            AddContextLine(context, "暂停备注", item.PauseNote);
+            if (context.Children.Count > 0)
+            {
+                RouteDetailPanel.Children.Add(new TextBlock
+                {
+                    Text = T("保留的返回上下文", "Retained return context"),
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Margin = new Thickness(0, 8, 0, 0)
+                });
+                RouteDetailPanel.Children.Add(new Border
+                {
+                    Background = SelectedRowBrush,
+                    BorderBrush = HairlineBrush,
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(8),
+                    Padding = new Thickness(10),
+                    Child = context
+                });
+            }
+        }
+
+        var actions = new StackPanel { Spacing = 12, Margin = new Thickness(0, 18, 0, 0) };
+        if (!isActive && route.Lifecycle is RouteLifecycle.Draft or RouteLifecycle.Paused && currentStep is not null)
+        {
+            var activate = new Button
+            {
+                Content = T("设为当前路线", "Make current route"),
+                Tag = route.Id.ToString(),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Style = SharedStyle("PlanningSecondaryButtonStyle")
+            };
+            activate.Click += ActivateRouteButton_Click;
+            actions.Children.Add(activate);
+        }
+
+        var management = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var edit = new Button
+        {
+            Content = T("编辑", "Edit"),
+            Tag = route.Id.ToString(),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Style = SharedStyle("PlanningSecondaryButtonStyle")
+        };
+        edit.Click += EditRouteButton_Click;
+        management.Children.Add(edit);
+
+        if (route.Id != _session.State.Execution.ActiveRouteId && route.Lifecycle != RouteLifecycle.Archived)
+        {
+            var archive = new Button
+            {
+                Content = T("归档", "Archive"),
+                Tag = route.Id.ToString(),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Style = SharedStyle("PlanningSecondaryButtonStyle")
+            };
+            archive.Click += ArchiveRouteButton_Click;
+            management.Children.Add(archive);
+        }
+
+        if (route.Lifecycle != RouteLifecycle.Archived && route.Steps.Count > 0)
+        {
+            var saveAsTaskFlow = new Button
+            {
+                Content = T("存为任务流", "Save as task flow"),
+                Tag = route.Id.ToString(),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Style = SharedStyle("PlanningSecondaryButtonStyle")
+            };
+            saveAsTaskFlow.Click += SaveTaskFlowFromRouteButton_Click;
+            management.Children.Add(saveAsTaskFlow);
+        }
+
+        actions.Children.Add(management);
+        RouteDetailPanel.Children.Add(actions);
+    }
 
     private async void SaveOrganizedCaptureButton_Click(object sender, RoutedEventArgs e)
     {
@@ -895,7 +1071,6 @@ public sealed partial class MainWindow : Window
             PlanningDestination.Routes,
             routeId,
             RouteListScrollViewer.VerticalOffset);
-        LoadRouteIntoEditor(routeId);
         RenderPlanning();
         RestorePlanningListContext();
     }
@@ -914,6 +1089,12 @@ public sealed partial class MainWindow : Window
             edit.Click += EditDraftStepButton_Click;
             controls.Children.Add(edit);
             var remove = new Button { Content = "移除步骤", Tag = step.Id.ToString(), Style = SharedStyle("PlanningDestructiveButtonStyle") };
+            if (_editingRouteId is not null)
+            {
+                ToolTipService.SetToolTip(remove, T(
+                    "此 MVP 会保留已保存路线的步骤；删除需要在规划中明确处理。",
+                    "This MVP keeps the steps of saved routes; deletion must be handled explicitly in planning."));
+            }
             remove.Click += RemoveDraftStepButton_Click;
             controls.Children.Add(remove);
             line.Children.Add(controls);
@@ -1122,7 +1303,17 @@ public sealed partial class MainWindow : Window
 
     private void RouteBackButton_Click(object sender, RoutedEventArgs e)
     {
-        _responsivePlanning = _responsivePlanning.ReturnToList();
+        if (_responsivePlanning.Detail == PlanningDetail.RouteEditor)
+        {
+            // 新建沉浸页的返回等于取消：不选中任何路线，也不改变任何路线状态。
+            ClearRouteEditor();
+            _responsivePlanning = _responsivePlanning.FinishRouteEditor(null);
+        }
+        else
+        {
+            _responsivePlanning = _responsivePlanning.ReturnToList();
+        }
+
         RenderPlanning();
         RestorePlanningListContext();
     }
@@ -1172,7 +1363,7 @@ public sealed partial class MainWindow : Window
         var title = RouteTitleInput.Text.Trim();
         if (string.IsNullOrWhiteSpace(title) || _draftSteps.Count == 0)
         {
-            ShowStatus("需要路线标题和至少一个已准备的步骤。", InfoBarSeverity.Error);
+            ShowStatus(T("需要路线标题和至少一个已准备的步骤。", "A route title and at least one prepared step are required."), InfoBarSeverity.Error);
             return;
         }
 
@@ -1187,7 +1378,18 @@ public sealed partial class MainWindow : Window
                     ? _session.ConvertCaptureToRouteAsync(captureId, route, projectName)
                     : _session.AddRouteAsync(route, projectName),
             savingUpdate is not null ? "路线已更新。" : convertingCapture is not null ? "想法已转换为草稿路线。" : "草稿路线已保存。",
-            ClearRouteEditor);
+            () =>
+            {
+                ClearRouteEditor();
+                if (_responsivePlanning.Detail == PlanningDetail.RouteEditor)
+                {
+                    _responsivePlanning = _responsivePlanning.FinishRouteEditor(route.Id);
+                }
+                else if (_responsivePlanning.Detail == PlanningDetail.Route)
+                {
+                    _responsivePlanning = _responsivePlanning.EndRouteEdit();
+                }
+            });
     }
 
     private void AddStepButton_Click(object sender, RoutedEventArgs e)
@@ -1198,7 +1400,7 @@ public sealed partial class MainWindow : Window
         var fallback = string.IsNullOrWhiteSpace(FallbackActionInput.Text) ? null : FallbackActionInput.Text.Trim();
         if (string.IsNullOrWhiteSpace(action) || string.IsNullOrWhiteSpace(completionStandard) || string.IsNullOrWhiteSpace(doNotDo))
         {
-            ShowStatus("每个步骤都需要动作、完成标准和边界。", InfoBarSeverity.Error);
+            ShowStatus(T("每个步骤都需要动作、完成标准和边界。", "Every step needs an action, a completion standard, and a boundary."), InfoBarSeverity.Error);
             return;
         }
 
@@ -1286,7 +1488,7 @@ public sealed partial class MainWindow : Window
     {
         if (_editingRouteId is not null)
         {
-            ShowStatus("此 MVP 会保留已保存路线的步骤；删除需要在规划中明确处理。", InfoBarSeverity.Warning);
+            ShowStatus(T("此 MVP 不支持删除已保存的步骤。", "This MVP does not support deleting saved steps."), InfoBarSeverity.Warning);
             return;
         }
 
@@ -1306,15 +1508,23 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if (_responsivePlanning.IsCompact)
-        {
-            _responsivePlanning = _responsivePlanning.OpenDetail(
+        _responsivePlanning = _responsivePlanning
+            .OpenDetail(
                 PlanningDestination.Routes,
                 routeId,
-                RouteListScrollViewer.VerticalOffset);
-        }
-
+                RouteListScrollViewer.VerticalOffset)
+            .BeginRouteEdit();
         LoadRouteIntoEditor(routeId);
+        RenderPlanning();
+        RestorePlanningListContext();
+    }
+
+    private void CancelRouteEditButton_Click(object sender, RoutedEventArgs e)
+    {
+        ClearRouteEditor();
+        _responsivePlanning = _responsivePlanning.Detail == PlanningDetail.RouteEditor
+            ? _responsivePlanning.FinishRouteEditor(null)
+            : _responsivePlanning.EndRouteEdit();
         RenderPlanning();
         RestorePlanningListContext();
     }
@@ -1324,6 +1534,7 @@ public sealed partial class MainWindow : Window
         var route = _session.State.Route(routeId);
         _editingRouteId = routeId;
         _convertingCaptureId = null;
+        RouteEditorTitleText.Text = T("编辑路线", "Edit route");
         RouteTitleInput.Text = route.Title;
         ProjectNameInput.Text = RouteListPresentation.ProjectName(_session.State, route) ?? string.Empty;
         _draftSteps.Clear();
@@ -1367,8 +1578,9 @@ public sealed partial class MainWindow : Window
         DoNotDoInput.Text = string.Empty;
         FallbackActionInput.Text = string.Empty;
         SaveRouteButtonText.Text = "转路线";
-        ToolTipService.SetToolTip(SaveRouteButton, "转换想法为草稿路线");
-        ShowStatus("补全已准备的步骤并添加后，即可保存转换后的路线。", InfoBarSeverity.Informational);
+        ToolTipService.SetToolTip(SaveRouteButton, T(
+            "补全并添加步骤后，即可保存转换后的路线。",
+            "Complete and add the steps, then save the converted route."));
         RenderPlanning();
     }
 
@@ -1393,6 +1605,7 @@ public sealed partial class MainWindow : Window
         _editingRouteId = null;
         _convertingCaptureId = null;
         _draftSteps.Clear();
+        RouteEditorTitleText.Text = T("准备一条路线", "Prepare a route");
         RouteTitleInput.Text = string.Empty;
         ProjectNameInput.Text = string.Empty;
         ClearStepEditor();
@@ -1423,7 +1636,7 @@ public sealed partial class MainWindow : Window
     {
         if (!TryReadTag(sender, out var routeId))
         {
-            ShowStatus("所选路线不可用。", InfoBarSeverity.Error);
+            ShowStatus(T("所选路线不可用。", "The selected route is not available."), InfoBarSeverity.Error);
             return;
         }
 
@@ -1442,7 +1655,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            ShowStatus($"未做任何更改。{exception.Message}", InfoBarSeverity.Error);
+            ShowStatus($"{T("未做任何更改。", "No changes were made.")} {exception.Message}", InfoBarSeverity.Error);
         }
         finally
         {
@@ -1491,19 +1704,19 @@ public sealed partial class MainWindow : Window
     {
         GuideModeButton.Content = T("引导", "Guide");
         PlanningModeButton.Content = T("规划", "Planning");
+        CompletionStandardLabelText.Text = T("完成标准", "Completion standard");
+        BoundaryLabelText.Text = T("边界", "Boundary");
         ToolTipService.SetToolTip(SettingsButton, T("设置", "Settings"));
         PlanningTitleText.Text = T("规划", "Planning");
-        PlanningSubtitleText.Text = T("管理", "Manage");
+        ToolTipService.SetToolTip(PlanningTitleText, T("管理", "Manage"));
         SetNavContent(TasksNavButton, "\uE9D5", "任务", "Tasks");
         SetNavContent(RoutesNavButton, "\uE8F0", "路线", "Routes");
         SetNavContent(RoutesListViewButton, "\uE8F0", "路线", "Routes");
         SetNavContent(TaskFlowsListViewButton, "\uEF90", "任务流", "Task flows");
-        SetNavContent(RoutesListSwitcherButton, "\uE8F0", "路线", "Routes");
-        SetNavContent(TaskFlowsListSwitcherButton, "\uEF90", "任务流", "Task flows");
         TaskFlowsTitleText.Text = T("任务流", "Task flows");
-        TaskFlowsDescriptionText.Text = T(
+        ToolTipService.SetToolTip(TaskFlowsTitleText, T(
             "可复用的一组步骤；开始整组后生成一条路线。",
-            "A reusable set of steps; starting the group creates one route.");
+            "A reusable set of steps; starting the group creates one route."));
         SetNavContent(InboxNavButton, "\uE715", "收件箱", "Inbox");
         SetNavContent(ReviewNavButton, "\uE81C", "回顾", "Review");
         SetNavContent(ArchiveNavButton, "\uE7B8", "归档", "Archive");
@@ -1518,23 +1731,45 @@ public sealed partial class MainWindow : Window
         SetNavContent(TasksListButton, "\uEA37", "列表", "List");
         StepDatePicker.PlaceholderText = T("计划日期（可选，属于当前步骤）", "Planned date (optional, for this step)");
         ReviewTitleText.Text = T("回顾", "Review");
-        ReviewDescriptionText.Text = T("回顾：只读的历史时间线，按时间倒序。", "Review: a read-only timeline of recorded facts, newest first.");
+        ToolTipService.SetToolTip(ReviewTitleText, T(
+            "回顾：只读的历史时间线，按时间倒序。",
+            "Review: a read-only timeline of recorded facts, newest first."));
         ArchiveTitleText.Text = T("归档", "Archive");
-        ArchiveDescriptionText.Text = T("归档内容会保留，并可在规划中恢复。", "Archived items are retained and can be restored while planning.");
-        ArchivePlaceholderText.Text = T("当前版本会在路线和收件箱条目中显示归档状态。", "This build marks archive state on routes and inbox entries.");
+        ToolTipService.SetToolTip(ArchiveTitleText, T(
+            "归档内容会保留，并可在规划中恢复。当前版本会在路线和收件箱条目中显示归档状态。",
+            "Archived items are retained and can be restored while planning. This build marks archive state on routes and inbox entries."));
         RoutesTitleText.Text = T("路线", "Routes");
+        NewRouteButtonText.Text = T("新建路线", "New route");
+        ToolTipService.SetToolTip(NewRouteButton, T("新建路线", "New route"));
+        AutomationProperties.SetName(NewRouteButton, T("新建路线", "New route"));
+        RouteBackButtonText.Text = _responsivePlanning.Detail == PlanningDetail.RouteEditor
+            ? T("返回路线库", "Back to routes")
+            : T("返回", "Back");
+        ToolTipService.SetToolTip(RouteBackButton, T("返回路线库", "Back to routes"));
+        AutomationProperties.SetName(RouteBackButton, T("返回路线库", "Back to routes"));
         RouteSearchInput.PlaceholderText = T("搜索标题、动作或项目", "Search title, action, or project");
         SetNavContent(RoutesByStatusButton, "\uE8CB", "状态", "By status");
         SetNavContent(RoutesByProjectButton, "\uE8B7", "项目", "By project");
         ToolTipService.SetToolTip(RoutesByStatusButton, T("按状态分组", "Group routes by status"));
         ToolTipService.SetToolTip(RoutesByProjectButton, T("按项目分组", "Group routes by project"));
         ProjectNameInput.PlaceholderText = T("项目（可选）", "Project (optional)");
+        RouteTitleInput.PlaceholderText = T("路线标题", "Route title");
+        RouteActionInput.PlaceholderText = T("第一个可执行动作", "First executable action");
+        CompletionStandardInput.PlaceholderText = T("完成标准", "Completion standard");
+        DoNotDoInput.PlaceholderText = T("不要做什么", "What not to do");
+        FallbackActionInput.PlaceholderText = T("可选的预设备选动作", "Optional prepared fallback action");
         InboxTitleText.Text = T("收件箱", "Inbox");
         InboxSearchInput.PlaceholderText = T("搜索原文或整理内容", "Search raw or organized text");
         SetNavContent(InboxAllButton, "\uE8A9", "全部", "All");
         SetNavContent(InboxUnorganizedButton, "\uE8FD", "未整理", "Unorganized");
         SetNavContent(InboxOrganizedButton, "\uE930", "已整理", "Organized");
         CaptureFooterText.Text = T("捕捉想法", "Capture idea");
+        CaptureDrawerTitleText.Text = T("捕捉想法", "Capture idea");
+        CaptureInput.PlaceholderText = T("写下想法……", "Write down an idea…");
+        CapturePromiseText.Text = T("这不会改变当前路线或当前动作。", "This won't change the current route or the current action.");
+        ToolTipService.SetToolTip(CapturePromiseMarker, T(
+            "捕捉只保存一条想法到收件箱，不会打断当前路线。",
+            "Capture only saves one idea to the inbox; it never interrupts the current route."));
         SettingsTitleText.Text = T("设置", "Settings");
         LanguageTitleText.Text = T("语言", "Language");
         LanguageSystemButton.Content = T("跟随系统", "Follow system");
@@ -1547,13 +1782,22 @@ public sealed partial class MainWindow : Window
             LanguagePreference.English => T("当前：English", "Current: English"),
             _ => string.Empty
         };
-        LanguageDescriptionText.Text = T(
+        LanguageNoteText.Text = T("只改界面", "UI only");
+        ToolTipService.SetToolTip(LanguageTitleText, T(
             "界面语言可以立即切换。路线、步骤、备注和捕捉原文会保持原样，不会自动翻译。",
-            "The interface language changes immediately. Routes, steps, notes, and raw captures stay exactly as written.");
+            "The interface language changes immediately. Routes, steps, notes, and raw captures stay exactly as written."));
+        ToolTipService.SetToolTip(NoActiveInfoMarker, T(
+            "准备好后，可规划下一条执行路线，或先捕捉刚出现的想法。",
+            "When ready, plan the next execution route or capture an idea that just came up."));
+        ToolTipService.SetToolTip(BlockInput, T(
+            "用一句话记录卡点。",
+            "Describe what is blocking you in one sentence."));
+        BlockInput.PlaceholderText = T("一句话即可", "One sentence is enough");
+        PauseNoteInput.PlaceholderText = T("可选的暂停备注", "Optional pause note");
         CloseSettingsButtonText.Text = T("返回", "Back");
-        SetSelected(LanguageSystemButton, _session.State.LanguagePreference == LanguagePreference.FollowSystem);
-        SetSelected(LanguageChineseButton, _session.State.LanguagePreference == LanguagePreference.SimplifiedChinese);
-        SetSelected(LanguageEnglishButton, _session.State.LanguagePreference == LanguagePreference.English);
+        SetSegmentedSelected(LanguageSystemButton, _session.State.LanguagePreference == LanguagePreference.FollowSystem);
+        SetSegmentedSelected(LanguageChineseButton, _session.State.LanguagePreference == LanguagePreference.SimplifiedChinese);
+        SetSegmentedSelected(LanguageEnglishButton, _session.State.LanguagePreference == LanguagePreference.English);
     }
 
     private void RootGrid_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -1593,27 +1837,52 @@ public sealed partial class MainWindow : Window
         _responsivePlanning = _responsivePlanning.WithWidth(availableWidth);
         var compact = _responsivePlanning.IsCompact;
         var routeDetail = _responsivePlanning.Detail == PlanningDetail.Route;
+        var immersiveRouteEditor = _responsivePlanning.Detail == PlanningDetail.RouteEditor;
+        var routeEditing = routeDetail && _responsivePlanning.RouteMode == RouteDetailMode.Editing;
+        var convertingCapture = _convertingCaptureId is not null;
         var inboxDetail = _responsivePlanning.Detail == PlanningDetail.Inbox;
 
         PlanningNavigationColumn.Width = new GridLength(compact ? 0 : 196);
         PlanningNavigationSurface.Visibility = ToVisibility(!compact);
         CompactPlanningNavigation.Visibility = ToVisibility(compact);
 
-        RouteListColumn.Width = compact
-            ? routeDetail ? new GridLength(0) : new GridLength(1, GridUnitType.Star)
-            : new GridLength(340);
-        RouteEditorColumn.Width = compact
-            ? routeDetail ? new GridLength(1, GridUnitType.Star) : new GridLength(0)
-            : new GridLength(1, GridUnitType.Star);
+        RouteListColumn.Width = immersiveRouteEditor
+            ? new GridLength(0)
+            : compact
+                ? routeDetail ? new GridLength(0) : new GridLength(1, GridUnitType.Star)
+                : new GridLength(340);
+        RouteEditorColumn.Width = immersiveRouteEditor
+            ? new GridLength(1, GridUnitType.Star)
+            : compact
+                ? routeDetail ? new GridLength(1, GridUnitType.Star) : new GridLength(0)
+                : new GridLength(1, GridUnitType.Star);
         RouteListRow.Height = new GridLength(1, GridUnitType.Star);
         RouteEditorRow.Height = new GridLength(0);
         Grid.SetColumn(RouteListSurface, 0);
         Grid.SetRow(RouteListSurface, 1);
         Grid.SetColumn(RouteEditorScrollViewer, 1);
         Grid.SetRow(RouteEditorScrollViewer, 1);
-        RouteListSurface.Visibility = ToVisibility(!compact || !routeDetail);
-        RouteEditorScrollViewer.Visibility = ToVisibility(!compact || routeDetail);
-        RouteBackButton.Visibility = ToVisibility(compact && routeDetail);
+        RoutesViewSwitcher.Visibility = ToVisibility(!immersiveRouteEditor);
+        RouteListSurface.Visibility = ToVisibility(!immersiveRouteEditor && (!compact || !routeDetail));
+        if (routeEditing || convertingCapture)
+        {
+            RouteEditorScrollViewer.Visibility = ToVisibility(!compact || routeDetail);
+        }
+        else if (immersiveRouteEditor)
+        {
+            RouteEditorScrollViewer.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            RouteEditorScrollViewer.Visibility = Visibility.Collapsed;
+        }
+
+        CancelRouteEditButton.Visibility = ToVisibility(routeEditing || immersiveRouteEditor);
+        Grid.SetColumn(RouteDetailScrollViewer, 1);
+        Grid.SetRow(RouteDetailScrollViewer, 1);
+        RouteDetailScrollViewer.Visibility = ToVisibility(!immersiveRouteEditor && !routeEditing && !convertingCapture && (routeDetail || !compact));
+        RouteDetailBackButton.Visibility = ToVisibility(compact && routeDetail && !routeEditing);
+        RouteBackButton.Visibility = ToVisibility(immersiveRouteEditor || (compact && routeDetail));
 
         InboxListColumn.Width = compact
             ? inboxDetail ? new GridLength(0) : new GridLength(1, GridUnitType.Star)
@@ -1630,10 +1899,9 @@ public sealed partial class MainWindow : Window
         InboxListSurface.Visibility = ToVisibility(!compact || !inboxDetail);
         InboxDetailWorkspace.Visibility = ToVisibility(!compact || inboxDetail);
         InboxBackButton.Visibility = ToVisibility(compact && inboxDetail);
-        RoutesWorkspace.Padding = compact ? new Thickness(16, 12, 16, 16) : new Thickness(24, 20, 24, 20);
+        RoutesSectionRoot.Padding = compact ? new Thickness(16, 12, 16, 16) : new Thickness(24, 20, 24, 20);
         InboxWorkspace.Padding = compact ? new Thickness(16, 12, 16, 16) : new Thickness(24, 20, 24, 20);
         TasksWorkspace.Padding = compact ? new Thickness(16, 12, 16, 16) : new Thickness(32, 24, 32, 24);
-        TaskFlowsWorkspace.Padding = compact ? new Thickness(16, 12, 16, 16) : new Thickness(24, 20, 24, 20);
         ReviewWorkspace.Padding = compact ? new Thickness(16, 12, 16, 16) : new Thickness(32, 24, 32, 24);
         ArchiveWorkspace.Padding = compact ? new Thickness(16, 12, 16, 16) : new Thickness(32, 24, 32, 24);
     }
@@ -1725,13 +1993,19 @@ public sealed partial class MainWindow : Window
         {
             // The mode switch draws its own sliding indicator, so these stay transparent.
             button.Background = TransparentBrush;
-            button.Foreground = selected ? WhiteBrush : TextBrush;
+            button.Foreground = selected ? StrongTextBrush : TextBrush;
             button.BorderBrush = TransparentBrush;
             return;
         }
 
         button.Style = (Style)Application.Current.Resources[
             selected ? "PlanningNavItemSelectedStyle" : "PlanningNavItemStyle"];
+    }
+
+    private void SetSegmentedSelected(Button button, bool selected)
+    {
+        button.Style = (Style)Application.Current.Resources[
+            selected ? "SegmentedOptionSelectedStyle" : "SegmentedOptionStyle"];
     }
 
     private void SetNavContent(Button button, string glyph, string chinese, string english)

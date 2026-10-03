@@ -360,6 +360,8 @@
 
 **Tests:** responsive Routes UI tests; read-only/edit-state tests; list context restoration test; archive/delete authorization tests; protected-step recovery-path manual verification.
 
+**Status (2026-10-02):** Clause 4 (narrow list-to-detail) is satisfied by the pre-existing implementation. Clauses 1, 2 and 3 are implemented and verified by UI-009 — the Routes detail pane is read-only by default, becomes editable only via an explicit `Edit`, and updates when a route is selected from the grouped list (evidence: `RouteDetailReadOnlyTests`, `RouteDetailReadOnlyUiContractTests`, `NewRouteEditorEntryTests`; real-window capture in `.ui-review/ui009/` and `.ui-review/ui009b/`). Clause 5 is **not implemented**: the domain layer has no delete operation and the MVP deliberately retains saved route steps, so Delete-in-overflow is deferred — see `docs/UI_FIX_BACKLOG.md` UI-009 (remaining item) and UI-013.
+
 ## AC-25: Guide Maintains One Visual And Execution Focus
 
 **Given** an active route has a normal current step,

@@ -248,9 +248,10 @@ public sealed class ExecutionSessionTests
         Assert.Contains("x:Name=\"BlockInputSurface\"", xaml);
         Assert.Contains("x:Name=\"PauseNoteInputSurface\"", xaml);
         Assert.Contains("x:Name=\"CaptureInputSurface\"", xaml);
-        Assert.Contains("Background=\"#FFFFFF\" BorderBrush=\"#E6E6E2\" BorderThickness=\"1\" CornerRadius=\"12\"", xaml);
+        Assert.Contains("Background=\"#FFFFFF\" BorderBrush=\"#E6E6E2\" BorderThickness=\"1\" CornerRadius=\"8\"", xaml);
         Assert.Contains("x:Name=\"RouteTitleInput\" Background=\"Transparent\" BorderThickness=\"0\"", xaml);
-        Assert.Equal(9, xaml.Split("Background=\"Transparent\" BorderThickness=\"0\" Padding=\"14,10\" FontFamily=\"Microsoft YaHei UI\" FontSize=\"15\"").Length - 1);
+        Assert.Equal(8, xaml.Split("Background=\"Transparent\" BorderThickness=\"0\" Padding=\"14,5\" FontFamily=\"Microsoft YaHei UI\" FontSize=\"15\"").Length - 1);
+        Assert.Equal(1, xaml.Split("Background=\"Transparent\" BorderThickness=\"0\" Padding=\"14,10\" FontFamily=\"Microsoft YaHei UI\" FontSize=\"15\"").Length - 1);
         Assert.Contains("x:Name=\"RouteListColumn\"", xaml);
         Assert.Contains("x:Name=\"RouteEditorRow\"", xaml);
         Assert.Contains("SizeChanged=\"PlanningPanel_SizeChanged\"", xaml);
@@ -390,14 +391,14 @@ public sealed class ExecutionSessionTests
         var code = File.ReadAllText(codePath);
 
         Assert.Contains("x:Name=\"ModeSelectionIndicator\"", xaml);
-        Assert.Contains("<Border Grid.Column=\"1\" Background=\"#F4F4F1\" CornerRadius=\"18\"", xaml);
-        Assert.Contains("x:Name=\"ModeSelectionIndicator\"\n                            Width=\"100\"\n                            Background=\"#5C9A72\"\n                            CornerRadius=\"18\"", normalizedXaml);
+        Assert.Contains("<Border Grid.Column=\"1\" Background=\"#F4F4F1\" CornerRadius=\"8\"", xaml);
+        Assert.Contains("x:Name=\"ModeSelectionIndicator\"\n                            Width=\"100\"\n                            Background=\"#FFFFFF\"\n                            BorderBrush=\"#E6E6E2\"\n                            BorderThickness=\"1\"\n                            CornerRadius=\"6\"", normalizedXaml);
         Assert.Contains("x:Name=\"ModeSelectionTransform\"", xaml);
         Assert.Contains("TimeSpan.FromMilliseconds(300)", code);
         Assert.Contains("Storyboard.SetTargetProperty(animation, \"X\")", code);
         Assert.Contains("<Button x:Name=\"GuideModeButton\" Width=\"100\" HorizontalAlignment=\"Left\"", xaml);
         Assert.Contains("<Button x:Name=\"PlanningModeButton\" Width=\"100\" HorizontalAlignment=\"Right\"", xaml);
-        Assert.Equal(2, xaml.Split("CornerRadius=\"18\" Content=\"").Length - 1);
+        Assert.Equal(2, xaml.Split("CornerRadius=\"6\" Content=\"").Length - 1);
     }
 
     [Fact]
@@ -556,7 +557,9 @@ public sealed class ExecutionSessionTests
                 "PlanningNavItemStyle",
                 "PlanningPrimaryButtonStyle",
                 "PlanningSecondaryButtonStyle",
-                "PlanningTextButtonStyle"
+                "PlanningTextButtonStyle",
+                "SegmentedOptionSelectedStyle",
+                "SegmentedOptionStyle"
             ],
             resourceDictionary.Elements(presentation + "Style")
                 .Select(style => (string)style.Attribute(xamlNamespace + "Key")!)
@@ -582,7 +585,8 @@ public sealed class ExecutionSessionTests
         Assert.Contains("PointerOver", resources);
         Assert.Contains("#528C67", resources);
         Assert.Contains("#4A8060", resources);
-        Assert.Contains("#E4EFE7", resources);
+        Assert.DoesNotContain("#E4EFE7", resources);
+        Assert.DoesNotContain("#2F5D43", resources);
         Assert.Contains("FocusRing", resources);
         Assert.DoesNotContain("#FFFFFF\" />\n                            </VisualState.Setters>", resources);
     }

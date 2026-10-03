@@ -391,14 +391,14 @@ public sealed class ExecutionSessionTests
         var code = File.ReadAllText(codePath);
 
         Assert.Contains("x:Name=\"ModeSelectionIndicator\"", xaml);
-        Assert.Contains("<Border Grid.Column=\"1\" Background=\"#F4F4F1\" CornerRadius=\"8\"", xaml);
-        Assert.Contains("x:Name=\"ModeSelectionIndicator\"\n                            Width=\"100\"\n                            Background=\"#FFFFFF\"\n                            BorderBrush=\"#E6E6E2\"\n                            BorderThickness=\"1\"\n                            CornerRadius=\"6\"", normalizedXaml);
+        Assert.Contains("<Border Grid.Column=\"1\" Background=\"#F4F4F1\" CornerRadius=\"16\"", xaml);
+        Assert.Contains("x:Name=\"ModeSelectionIndicator\"\n                            Width=\"100\"\n                            Background=\"#FFFFFF\"\n                            BorderBrush=\"#E6E6E2\"\n                            BorderThickness=\"1\"\n                            CornerRadius=\"14\"", normalizedXaml);
         Assert.Contains("x:Name=\"ModeSelectionTransform\"", xaml);
         Assert.Contains("TimeSpan.FromMilliseconds(300)", code);
         Assert.Contains("Storyboard.SetTargetProperty(animation, \"X\")", code);
         Assert.Contains("<Button x:Name=\"GuideModeButton\" Width=\"100\" HorizontalAlignment=\"Left\"", xaml);
         Assert.Contains("<Button x:Name=\"PlanningModeButton\" Width=\"100\" HorizontalAlignment=\"Right\"", xaml);
-        Assert.Equal(2, xaml.Split("CornerRadius=\"6\" Content=\"").Length - 1);
+        Assert.Equal(2, xaml.Split("CornerRadius=\"14\" Content=\"").Length - 1);
     }
 
     [Fact]

@@ -60,8 +60,8 @@ public sealed class SegmentedControlContractTests
     {
         var xaml = MainWindowXaml;
 
-        // 1 个模式切换器轨道 + 5 个分段组轨道（路线/任务流只出现一次：Routes 与 Task flows 共享一组，见 UI-015）。
-        Assert.Equal(6, xaml.Split(Track).Length - 1);
+        // 5 个分段组轨道（路线/任务流只出现一次：Routes 与 Task flows 共享一组，见 UI-015）。
+        Assert.Equal(5, xaml.Split(Track).Length - 1);
 
         foreach (var name in SegmentedOptionNames)
         {
@@ -108,10 +108,10 @@ public sealed class SegmentedControlContractTests
     {
         var xaml = MainWindowXaml;
 
-        // 轨道 = Padding 2 + 内容 28 + Padding 2 = 32；滑块填充内容区即 28。
+        // 轨道 = Padding 2 + 内容 28 + Padding 2 = 32；滑块填充内容区即 28。外层轨道圆角 16，滑块与选项按钮 14。
         Assert.Contains("<Grid Width=\"200\" Height=\"28\">", xaml);
-        Assert.Contains("<Button x:Name=\"GuideModeButton\" Width=\"100\" HorizontalAlignment=\"Left\" CornerRadius=\"6\"", xaml);
-        Assert.Contains("<Button x:Name=\"PlanningModeButton\" Width=\"100\" HorizontalAlignment=\"Right\" CornerRadius=\"6\"", xaml);
+        Assert.Contains("<Button x:Name=\"GuideModeButton\" Width=\"100\" HorizontalAlignment=\"Left\" CornerRadius=\"14\"", xaml);
+        Assert.Contains("<Button x:Name=\"PlanningModeButton\" Width=\"100\" HorizontalAlignment=\"Right\" CornerRadius=\"14\"", xaml);
         Assert.Equal(2, xaml.Split("MinHeight=\"28\"").Length - 1);
     }
 }

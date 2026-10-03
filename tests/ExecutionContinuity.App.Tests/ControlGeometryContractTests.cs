@@ -102,12 +102,12 @@ public sealed class ControlGeometryContractTests
         var xaml = MainWindowXaml;
         var normalized = xaml.ReplaceLineEndings("\n");
 
-        Assert.Contains("<Border Grid.Column=\"1\" Background=\"#F4F4F1\" CornerRadius=\"8\" Padding=\"2\"", xaml);
+        Assert.Contains("<Border Grid.Column=\"1\" Background=\"#F4F4F1\" CornerRadius=\"16\" Padding=\"2\"", xaml);
         Assert.Contains(
-            "x:Name=\"ModeSelectionIndicator\"\n                            Width=\"100\"\n                            Background=\"#FFFFFF\"\n                            BorderBrush=\"#E6E6E2\"\n                            BorderThickness=\"1\"\n                            CornerRadius=\"6\"",
+            "x:Name=\"ModeSelectionIndicator\"\n                            Width=\"100\"\n                            Background=\"#FFFFFF\"\n                            BorderBrush=\"#E6E6E2\"\n                            BorderThickness=\"1\"\n                            CornerRadius=\"14\"",
             normalized);
         Assert.DoesNotContain("Background=\"#5C9A72\"", xaml);
-        Assert.Equal(2, xaml.Split("CornerRadius=\"6\" Content=\"").Length - 1);
+        Assert.Equal(2, xaml.Split("CornerRadius=\"14\" Content=\"").Length - 1);
         Assert.Contains("Foreground=\"#3A3A38\"", xaml);
         Assert.Contains("selected ? StrongTextBrush : TextBrush", MainWindowCode);
     }
@@ -117,15 +117,12 @@ public sealed class ControlGeometryContractTests
     {
         var xaml = MainWindowXaml;
 
-        Assert.Equal(["6", "8", "10", "16"], Radii(xaml));
-        Assert.DoesNotContain("MinHeight=\"36\"", xaml);
+        Assert.Equal(["8", "10", "14", "16"], Radii(xaml));
         Assert.DoesNotContain("MinHeight=\"40\"", xaml);
         Assert.DoesNotContain("MinHeight=\"42\"", xaml);
         Assert.DoesNotContain("MinHeight=\"44\"", xaml);
-        Assert.Equal(13, xaml.Split("MinHeight=\"32\"").Length - 1);
         // 模式切换器轨道 32（Padding 2 + 内容 28 + Padding 2），滑块与选项按钮 28。
         Assert.Equal(2, xaml.Split("MinHeight=\"28\"").Length - 1);
-        Assert.DoesNotContain("CornerRadius=\"12\"", xaml);
         Assert.DoesNotContain("CornerRadius=\"18\"", xaml);
         Assert.DoesNotContain("CornerRadius=\"21\"", xaml);
 

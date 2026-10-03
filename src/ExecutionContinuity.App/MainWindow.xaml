@@ -17,22 +17,22 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="Daily" FontSize="24" FontWeight="SemiBold" Foreground="#5C9A72" VerticalAlignment="Center" />
-            <Border Grid.Column="1" Background="#F4F4F1" CornerRadius="8" Padding="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border Grid.Column="1" Background="#F4F4F1" CornerRadius="16" Padding="2" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Grid Width="200" Height="28">
                     <Border x:Name="ModeSelectionIndicator"
                             Width="100"
                             Background="#FFFFFF"
                             BorderBrush="#E6E6E2"
                             BorderThickness="1"
-                            CornerRadius="6"
+                            CornerRadius="14"
                             HorizontalAlignment="Left"
                             IsHitTestVisible="False">
                         <Border.RenderTransform>
                             <TranslateTransform x:Name="ModeSelectionTransform" />
                         </Border.RenderTransform>
                     </Border>
-                    <Button x:Name="GuideModeButton" Width="100" HorizontalAlignment="Left" CornerRadius="6" Content="引导" Click="GuideButton_Click" Background="Transparent" BorderBrush="Transparent" Foreground="#3A3A38" Padding="0" MinHeight="28" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
-                    <Button x:Name="PlanningModeButton" Width="100" HorizontalAlignment="Right" CornerRadius="6" Content="规划" Click="PlanningButton_Click" Background="Transparent" BorderBrush="Transparent" Foreground="#7C7C78" Padding="0" MinHeight="28" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                    <Button x:Name="GuideModeButton" Width="100" HorizontalAlignment="Left" CornerRadius="14" Content="引导" Click="GuideButton_Click" Background="Transparent" BorderBrush="Transparent" Foreground="#3A3A38" Padding="0" MinHeight="28" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                    <Button x:Name="PlanningModeButton" Width="100" HorizontalAlignment="Right" CornerRadius="14" Content="规划" Click="PlanningButton_Click" Background="Transparent" BorderBrush="Transparent" Foreground="#7C7C78" Padding="0" MinHeight="28" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
                 </Grid>
             </Border>
             <Button Grid.Column="2" x:Name="SettingsButton" Style="{StaticResource PlanningIconButtonStyle}" Click="SettingsButton_Click" VerticalAlignment="Center" ToolTipService.ToolTip="设置" AutomationProperties.Name="设置">
@@ -214,7 +214,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="8">
                                     <TextBlock x:Name="TasksTitleText" Text="任务" FontSize="24" FontWeight="SemiBold" />
-                                    <TextBox x:Name="TaskSearchInput" PlaceholderText="搜索任务或路线" TextChanged="TaskSearchInput_TextChanged" MinHeight="32" />
+                                    <TextBox x:Name="TaskSearchInput" PlaceholderText="搜索任务或路线" TextChanged="TaskSearchInput_TextChanged" MinHeight="36" CornerRadius="16" />
                                 </StackPanel>
                                 <Border Grid.Column="1" Background="#F4F4F1" CornerRadius="8" Padding="2" VerticalAlignment="Bottom" HorizontalAlignment="Right">
                                     <StackPanel Orientation="Horizontal">
@@ -284,7 +284,7 @@
                                                 </StackPanel>
                                             </Button>
                                         </Grid>
-                                        <TextBox x:Name="RouteSearchInput" PlaceholderText="搜索路线标题或下一动作" TextChanged="RouteSearchInput_TextChanged" MinHeight="32" />
+                                        <TextBox x:Name="RouteSearchInput" PlaceholderText="搜索路线标题或下一动作" TextChanged="RouteSearchInput_TextChanged" MinHeight="36" CornerRadius="16" />
                                         <Border Background="#F4F4F1" CornerRadius="8" Padding="2" HorizontalAlignment="Left">
                                             <StackPanel Orientation="Horizontal">
                                                 <Button x:Name="RoutesByStatusButton" Content="按状态" Click="RoutesByStatusButton_Click" Style="{StaticResource SegmentedOptionStyle}" />
@@ -407,7 +407,7 @@
                                     </Grid.RowDefinitions>
                                     <StackPanel Spacing="8">
                                         <TextBlock x:Name="InboxTitleText" Text="收件箱" FontSize="20" FontWeight="SemiBold" />
-                                        <TextBox x:Name="InboxSearchInput" PlaceholderText="搜索原文或整理内容" TextChanged="InboxSearchInput_TextChanged" MinHeight="32" />
+                                        <TextBox x:Name="InboxSearchInput" PlaceholderText="搜索原文或整理内容" TextChanged="InboxSearchInput_TextChanged" MinHeight="36" CornerRadius="16" />
                                     </StackPanel>
                                     <Border Grid.Row="1" Background="#F4F4F1" CornerRadius="8" Padding="2" HorizontalAlignment="Left">
                                         <StackPanel Orientation="Horizontal">

@@ -192,13 +192,26 @@ public sealed partial class MainWindow : Window
         SetSegmentedSelected(RoutesByProjectButton, _groupRoutesByProject);
         SetSegmentedSelected(TasksCalendarButton, _tasksView == TasksView.Calendar);
         SetSegmentedSelected(TasksListButton, _tasksView == TasksView.List);
-        RenderReviewTimeline();
-        RenderTaskBoard();
-        RenderTaskFlows();
         SetSegmentedSelected(InboxAllButton, _inboxFilter == InboxFilter.All);
         SetSegmentedSelected(InboxUnorganizedButton, _inboxFilter == InboxFilter.Unorganized);
         SetSegmentedSelected(InboxOrganizedButton, _inboxFilter == InboxFilter.Organized);
         RenderDraftSteps();
+        RenderReviewTimeline();
+        RenderTasks();
+        RenderRoutes();
+        RenderInbox();
+        RenderArchive();
+        UpdatePlanningLayout(PlanningPanel.ActualWidth);
+    }
+
+    private void RenderTasks()
+    {
+        RenderTaskBoard();
+        RenderTaskFlows();
+    }
+
+    private void RenderRoutes()
+    {
         RouteListPanel.Children.Clear();
         var matchingRouteIds = RouteListPresentation.Search(_session.State, _routeSearchText)
             .Select(route => route.Id)
@@ -301,6 +314,11 @@ public sealed partial class MainWindow : Window
             });
         }
 
+        RenderRouteDetail(_session.State.Routes.SingleOrDefault(route => route.Id == _responsivePlanning.Routes.SelectedItemId));
+    }
+
+    private void RenderInbox()
+    {
         var visibleCaptures = InboxPresentation.Filter(_session.State.Captures, _inboxFilter, _inboxSearchText);
         if (_responsivePlanning.Inbox.SelectedItemId is not Guid selectedCaptureId || visibleCaptures.All(capture => capture.Id != selectedCaptureId))
         {
@@ -346,9 +364,6 @@ public sealed partial class MainWindow : Window
         }
 
         RenderInboxDetail(visibleCaptures.SingleOrDefault(capture => capture.Id == _responsivePlanning.Inbox.SelectedItemId));
-        RenderRouteDetail(_session.State.Routes.SingleOrDefault(route => route.Id == _responsivePlanning.Routes.SelectedItemId));
-        RenderArchive();
-        UpdatePlanningLayout(PlanningPanel.ActualWidth);
     }
 
     private void RenderArchive()
@@ -511,7 +526,7 @@ public sealed partial class MainWindow : Window
         _taskSearchText = TaskSearchInput.Text;
         if (_planningMode && _planningDestination == PlanningDestination.Tasks)
         {
-            RenderPlanning();
+            RenderTasks();
         }
     }
 
@@ -524,7 +539,9 @@ public sealed partial class MainWindow : Window
         }
 
         _tasksView = parsed;
-        RenderPlanning();
+        SetSegmentedSelected(TasksCalendarButton, _tasksView == TasksView.Calendar);
+        SetSegmentedSelected(TasksListButton, _tasksView == TasksView.List);
+        RenderTasks();
     }
 
     private void RenderTaskBoard()
@@ -697,13 +714,17 @@ public sealed partial class MainWindow : Window
     private void RoutesByStatusButton_Click(object sender, RoutedEventArgs e)
     {
         _groupRoutesByProject = false;
-        RenderPlanning();
+        SetSegmentedSelected(RoutesByStatusButton, !_groupRoutesByProject);
+        SetSegmentedSelected(RoutesByProjectButton, _groupRoutesByProject);
+        RenderRoutes();
     }
 
     private void RoutesByProjectButton_Click(object sender, RoutedEventArgs e)
     {
         _groupRoutesByProject = true;
-        RenderPlanning();
+        SetSegmentedSelected(RoutesByStatusButton, !_groupRoutesByProject);
+        SetSegmentedSelected(RoutesByProjectButton, _groupRoutesByProject);
+        RenderRoutes();
     }
 
     private void RouteSearchInput_TextChanged(object sender, TextChangedEventArgs e)
@@ -711,7 +732,7 @@ public sealed partial class MainWindow : Window
         _routeSearchText = RouteSearchInput.Text;
         if (_planningMode && _planningDestination == PlanningDestination.Routes)
         {
-            RenderPlanning();
+            RenderRoutes();
         }
     }
 
@@ -720,7 +741,7 @@ public sealed partial class MainWindow : Window
         _inboxSearchText = InboxSearchInput.Text;
         if (_planningMode && _planningDestination == PlanningDestination.Inbox)
         {
-            RenderPlanning();
+            RenderInbox();
         }
     }
 
@@ -733,7 +754,10 @@ public sealed partial class MainWindow : Window
         }
 
         _inboxFilter = parsed;
-        RenderPlanning();
+        SetSegmentedSelected(InboxAllButton, _inboxFilter == InboxFilter.All);
+        SetSegmentedSelected(InboxUnorganizedButton, _inboxFilter == InboxFilter.Unorganized);
+        SetSegmentedSelected(InboxOrganizedButton, _inboxFilter == InboxFilter.Organized);
+        RenderInbox();
     }
 
     private void TogglePausedRouteButton_Click(object sender, RoutedEventArgs e)
@@ -748,7 +772,7 @@ public sealed partial class MainWindow : Window
             _expandedPausedRoutes.Remove(routeId);
         }
 
-        RenderPlanning();
+        RenderRoutes();
     }
 
     private void RenderInboxDetail(CaptureEntry? capture)

@@ -30,7 +30,13 @@ public sealed class ControlGeometryContractTests
         Assert.True(start >= 0, $"style '{key}' not found in App.xaml");
         var end = resources.IndexOf("</Style>", start, StringComparison.Ordinal);
         Assert.True(end >= start, $"style '{key}' has no closing tag");
-        return resources[start..end];
+        var body = resources[start..end];
+        var match = Regex.Match(body, "BasedOn=\"\\{StaticResource\\s+([^}]+)\\}\"");
+        if (match.Success)
+        {
+            body += StyleBody(match.Groups[1].Value.Trim());
+        }
+        return body;
     }
 
     private static string[] Radii(string markup) =>

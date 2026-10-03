@@ -87,15 +87,6 @@ public sealed class ExecutionSession
                 projectName),
             cancellationToken);
 
-    public Task SetRouteProjectAsync(
-        Guid routeId,
-        string? projectName,
-        CancellationToken cancellationToken = default) =>
-        CommitAsync(state => StateTransitions.SetRouteProject(state, routeId, projectName), cancellationToken);
-
-    public Task AddTaskFlowAsync(TaskFlow flow, CancellationToken cancellationToken = default) =>
-        CommitAsync(state => StateTransitions.AddTaskFlow(state, flow), cancellationToken);
-
     public Task CreateTaskFlowFromRouteAsync(
         Guid routeId,
         string title,

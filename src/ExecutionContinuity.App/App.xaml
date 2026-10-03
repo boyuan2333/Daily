@@ -270,247 +270,27 @@
                 Usage sites MUST set ToolTipService.ToolTip and AutomationProperties.Name so the
                 full description is available on hover instead of consuming button width.
             -->
-            <Style x:Key="PlanningIconButtonStyle" TargetType="Button">
-                <Setter Property="Background" Value="Transparent" />
+            <Style x:Key="PlanningIconButtonStyle" TargetType="Button" BasedOn="{StaticResource PlanningTextButtonStyle}">
                 <Setter Property="Foreground" Value="#7C7C78" />
-                <Setter Property="BorderBrush" Value="Transparent" />
-                <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Padding" Value="0" />
                 <Setter Property="MinWidth" Value="36" />
-                <Setter Property="MinHeight" Value="36" />
-                <Setter Property="FontSize" Value="14" />
-                <Setter Property="HorizontalContentAlignment" Value="Center" />
-                <Setter Property="VerticalContentAlignment" Value="Center" />
-                <Setter Property="UseSystemFocusVisuals" Value="False" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Grid>
-                                <Border
-                                    x:Name="FocusRingBorder"
-                                    Margin="-3"
-                                    BorderBrush="{StaticResource FocusRing}"
-                                    BorderThickness="2"
-                                    CornerRadius="15"
-                                    IsHitTestVisible="False"
-                                    Visibility="Collapsed" />
-                                <Border
-                                    x:Name="RootBorder"
-                                    Padding="{TemplateBinding Padding}"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="12">
-                                    <ContentPresenter
-                                        x:Name="ContentPresenter"
-                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                        Content="{TemplateBinding Content}"
-                                        ContentTemplate="{TemplateBinding ContentTemplate}"
-                                        Foreground="{TemplateBinding Foreground}" />
-                                </Border>
-                                <VisualStateManager.VisualStateGroups>
-                                    <VisualStateGroup x:Name="CommonStates">
-                                        <VisualState x:Name="Normal" />
-                                        <VisualState x:Name="PointerOver">
-                                            <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="#F4F4F1" />
-                                                <Setter Target="ContentPresenter.Foreground" Value="#3A3A38" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="Transparent" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Pressed">
-                                            <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="#EBEBE7" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="Transparent" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Disabled">
-                                            <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="Transparent" />
-                                                <Setter Target="ContentPresenter.Foreground" Value="#A3A39F" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="Transparent" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                    </VisualStateGroup>
-                                    <VisualStateGroup x:Name="FocusStates">
-                                        <VisualState x:Name="Focused">
-                                            <VisualState.Setters>
-                                                <Setter Target="FocusRingBorder.Visibility" Value="Visible" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Unfocused" />
-                                        <VisualState x:Name="PointerFocused" />
-                                    </VisualStateGroup>
-                                </VisualStateManager.VisualStateGroups>
-                            </Grid>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
             </Style>
 
             <!--
                 导航项 Nav item: the planning rail / segmented / filter control (26 usages).
                 Unselected is quiet; the selected state uses the pastel surface plus a semibold label.
             -->
-            <Style x:Key="PlanningNavItemStyle" TargetType="Button">
-                <Setter Property="Background" Value="Transparent" />
+            <Style x:Key="PlanningNavItemStyle" TargetType="Button" BasedOn="{StaticResource PlanningTextButtonStyle}">
                 <Setter Property="Foreground" Value="#7C7C78" />
-                <Setter Property="BorderBrush" Value="Transparent" />
-                <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Padding" Value="12,6" />
-                <Setter Property="MinHeight" Value="36" />
-                <Setter Property="FontSize" Value="14" />
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
-                <Setter Property="VerticalContentAlignment" Value="Center" />
-                <Setter Property="UseSystemFocusVisuals" Value="False" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Grid>
-                                <Border
-                                    x:Name="FocusRingBorder"
-                                    Margin="-3"
-                                    BorderBrush="{StaticResource FocusRing}"
-                                    BorderThickness="2"
-                                    CornerRadius="15"
-                                    IsHitTestVisible="False"
-                                    Visibility="Collapsed" />
-                                <Border
-                                    x:Name="RootBorder"
-                                    Padding="{TemplateBinding Padding}"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="12">
-                                    <ContentPresenter
-                                        x:Name="ContentPresenter"
-                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                        Content="{TemplateBinding Content}"
-                                        ContentTemplate="{TemplateBinding ContentTemplate}"
-                                        Foreground="{TemplateBinding Foreground}" />
-                                </Border>
-                                <VisualStateManager.VisualStateGroups>
-                                    <VisualStateGroup x:Name="CommonStates">
-                                        <VisualState x:Name="Normal" />
-                                        <VisualState x:Name="PointerOver">
-                                            <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="#F4F4F1" />
-                                                <Setter Target="ContentPresenter.Foreground" Value="#3A3A38" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="Transparent" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Pressed">
-                                            <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="#EBEBE7" />
-                                                <Setter Target="ContentPresenter.Foreground" Value="#3A3A38" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="Transparent" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Disabled">
-                                            <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="Transparent" />
-                                                <Setter Target="ContentPresenter.Foreground" Value="#A3A39F" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="Transparent" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                    </VisualStateGroup>
-                                    <VisualStateGroup x:Name="FocusStates">
-                                        <VisualState x:Name="Focused">
-                                            <VisualState.Setters>
-                                                <Setter Target="FocusRingBorder.Visibility" Value="Visible" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Unfocused" />
-                                        <VisualState x:Name="PointerFocused" />
-                                    </VisualStateGroup>
-                                </VisualStateManager.VisualStateGroups>
-                            </Grid>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
             </Style>
 
             <!-- 导航项·选中 Nav item (selected): white surface, 1px hairline, semibold dark label. -->
-            <Style x:Key="PlanningNavItemSelectedStyle" TargetType="Button">
-                <Setter Property="Background" Value="#FFFFFF" />
-                <Setter Property="Foreground" Value="#3A3A38" />
-                <Setter Property="BorderBrush" Value="#E6E6E2" />
-                <Setter Property="BorderThickness" Value="1" />
+            <Style x:Key="PlanningNavItemSelectedStyle" TargetType="Button" BasedOn="{StaticResource PlanningSecondaryButtonStyle}">
                 <Setter Property="Padding" Value="12,6" />
-                <Setter Property="MinHeight" Value="36" />
-                <Setter Property="FontSize" Value="14" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
-                <Setter Property="VerticalContentAlignment" Value="Center" />
-                <Setter Property="UseSystemFocusVisuals" Value="False" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Grid>
-                                <Border
-                                    x:Name="FocusRingBorder"
-                                    Margin="-3"
-                                    BorderBrush="{StaticResource FocusRing}"
-                                    BorderThickness="2"
-                                    CornerRadius="15"
-                                    IsHitTestVisible="False"
-                                    Visibility="Collapsed" />
-                                <Border
-                                    x:Name="RootBorder"
-                                    Padding="{TemplateBinding Padding}"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="12">
-                                    <ContentPresenter
-                                        x:Name="ContentPresenter"
-                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                        Content="{TemplateBinding Content}"
-                                        ContentTemplate="{TemplateBinding ContentTemplate}"
-                                        Foreground="{TemplateBinding Foreground}" />
-                                </Border>
-                                <VisualStateManager.VisualStateGroups>
-                                    <VisualStateGroup x:Name="CommonStates">
-                                        <VisualState x:Name="Normal" />
-                                        <VisualState x:Name="PointerOver">
-                                            <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="#F4F4F1" />
-                                                <Setter Target="ContentPresenter.Foreground" Value="#3A3A38" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="#E6E6E2" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Pressed">
-                                            <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="#EBEBE7" />
-                                                <Setter Target="ContentPresenter.Foreground" Value="#3A3A38" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="#E6E6E2" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Disabled">
-                                            <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="#FFFFFF" />
-                                                <Setter Target="ContentPresenter.Foreground" Value="#A3A39F" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="#E6E6E2" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                    </VisualStateGroup>
-                                    <VisualStateGroup x:Name="FocusStates">
-                                        <VisualState x:Name="Focused">
-                                            <VisualState.Setters>
-                                                <Setter Target="FocusRingBorder.Visibility" Value="Visible" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Unfocused" />
-                                        <VisualState x:Name="PointerFocused" />
-                                    </VisualStateGroup>
-                                </VisualStateManager.VisualStateGroups>
-                            </Grid>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
             </Style>
 
             <!--
@@ -597,72 +377,13 @@
             </Style>
 
             <!-- 分段器选项·选中 Segmented option (selected): the white thumb with a 1px hairline. -->
-            <Style x:Key="SegmentedOptionSelectedStyle" TargetType="Button">
+            <Style x:Key="SegmentedOptionSelectedStyle" TargetType="Button" BasedOn="{StaticResource SegmentedOptionStyle}">
                 <Setter Property="Background" Value="#FFFFFF" />
-                <Setter Property="Foreground" Value="#3A3A38" />
                 <Setter Property="BorderBrush" Value="#E6E6E2" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Padding" Value="12,0" />
-                <Setter Property="MinHeight" Value="28" />
-                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Foreground" Value="#3A3A38" />
                 <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="HorizontalContentAlignment" Value="Center" />
-                <Setter Property="VerticalContentAlignment" Value="Center" />
-                <Setter Property="UseSystemFocusVisuals" Value="False" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Grid>
-                                <Border
-                                    x:Name="FocusRingBorder"
-                                    Margin="-3"
-                                    BorderBrush="{StaticResource FocusRing}"
-                                    BorderThickness="2"
-                                    CornerRadius="11"
-                                    IsHitTestVisible="False"
-                                    Visibility="Collapsed" />
-                                <Border
-                                    x:Name="RootBorder"
-                                    Padding="{TemplateBinding Padding}"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="6">
-                                    <ContentPresenter
-                                        x:Name="ContentPresenter"
-                                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                        Content="{TemplateBinding Content}"
-                                        ContentTemplate="{TemplateBinding ContentTemplate}"
-                                        Foreground="{TemplateBinding Foreground}" />
-                                </Border>
-                                <VisualStateManager.VisualStateGroups>
-                                    <VisualStateGroup x:Name="CommonStates">
-                                        <VisualState x:Name="Normal" />
-                                        <VisualState x:Name="PointerOver" />
-                                        <VisualState x:Name="Pressed" />
-                                        <VisualState x:Name="Disabled">
-                                            <VisualState.Setters>
-                                                <Setter Target="RootBorder.Background" Value="#FFFFFF" />
-                                                <Setter Target="ContentPresenter.Foreground" Value="#A3A39F" />
-                                                <Setter Target="RootBorder.BorderBrush" Value="#E6E6E2" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                    </VisualStateGroup>
-                                    <VisualStateGroup x:Name="FocusStates">
-                                        <VisualState x:Name="Focused">
-                                            <VisualState.Setters>
-                                                <Setter Target="FocusRingBorder.Visibility" Value="Visible" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Unfocused" />
-                                        <VisualState x:Name="PointerFocused" />
-                                    </VisualStateGroup>
-                                </VisualStateManager.VisualStateGroups>
-                            </Grid>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
+                <Setter Property="MinHeight" Value="28" />
             </Style>
 
             <!-- 破坏性 Destructive: text-level geometry, red accent. -->

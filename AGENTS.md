@@ -47,6 +47,7 @@ Use the relevant sections of these documents as needed; this is not a reading ch
 - Technical choices and delivery scope: the confirmed decisions and relevant phase in `docs/IMPLEMENTATION_PLAN.md`, plus the assigned task's plan in `docs/plans/` if provided.
 - Windows UI verification: the applicable flows and isolated-fixture instructions in `docs/MANUAL_ACCEPTANCE.md`.
 - Earlier UI fixes or environment investigations: `docs/UI_FIX_BACKLOG.md` and `docs/TECHNICAL_SPIKE.md` are historical context. Recheck mutable status and environment facts when they matter to the task.
+- 当前统一推进方向与任务队列：`docs/plans/2026-11-23-fluent-redesign-roadmap.md`（UI/呈现层工作以其为准，按队列顺序推进）。
 
 ## Completion & Permissions
 

@@ -47,7 +47,8 @@ Use the relevant sections of these documents as needed; this is not a reading ch
 - Technical choices and delivery scope: the confirmed decisions and relevant phase in `docs/IMPLEMENTATION_PLAN.md`, plus the assigned task's plan in `docs/plans/` if provided.
 - Windows UI verification: the applicable flows and isolated-fixture instructions in `docs/MANUAL_ACCEPTANCE.md`.
 - Earlier UI fixes or environment investigations: `docs/UI_FIX_BACKLOG.md` and `docs/TECHNICAL_SPIKE.md` are historical context. Recheck mutable status and environment facts when they matter to the task.
-- 当前统一推进方向与任务队列：`docs/plans/2026-11-23-fluent-redesign-roadmap.md`（UI/呈现层工作以其为准，按队列顺序推进）。
+- 当前统一推进方向与任务队列：`docs/plans/2026-11-29-ai-first-roadmap.md`（按该队列顺序推进）。设计依据是 `docs/plans/2026-11-29-ai-intervention-direction.md`。`docs/plans/2026-11-23-fluent-redesign-roadmap.md` 保留；其中的 Fluent 九步已并入新队列后段，不再单独作为队列权威。
+- 在 `PRODUCT_SPEC.md` 确认 AI 修订之前：AI 仍是默认关闭的可选层，关闭或不可达时应用必须完整可用；AI 不得完成、勾选、归档或改写执行状态。方向文档里的待确认项不是已确认决定。
 
 ## Completion & Permissions
 

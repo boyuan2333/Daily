@@ -899,6 +899,7 @@ public sealed partial class MainWindow : Window
                 "编辑、设为当前与归档都从详情开始。",
                 "Editing, making current, and archiving all start from the detail view."));
             RouteDetailPanel.Children.Add(emptyTitle);
+            RenderPendingSuggestionGhost(null);
             return;
         }
 
@@ -1070,6 +1071,112 @@ public sealed partial class MainWindow : Window
 
         actions.Children.Add(management);
         RouteDetailPanel.Children.Add(actions);
+        RenderPendingSuggestionGhost(route);
+    }
+
+    private void RenderPendingSuggestionGhost(Route? route)
+    {
+        PendingSuggestionGhostRegion.Children.Clear();
+        if (route is null)
+        {
+            PendingSuggestionGhostRegion.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var surface = PendingSuggestionGhostPresentation.ForRoute(_session.State, route.Id);
+        if (!surface.IsVisible)
+        {
+            PendingSuggestionGhostRegion.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        PendingSuggestionGhostRegion.Visibility = Visibility.Visible;
+        PendingSuggestionGhostRegion.Children.Add(new TextBlock
+        {
+            Text = T("待采纳建议", "Pending suggestions"),
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Margin = new Thickness(0, 8, 0, 0)
+        });
+
+        foreach (var item in surface.Items)
+        {
+            var row = new StackPanel { Spacing = 8 };
+            row.Children.Add(new TextBlock
+            {
+                Text = item.Summary,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = MutedTextBrush,
+                Opacity = 0.86
+            });
+
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            if (item.CanAdopt)
+            {
+                var adopt = new Button
+                {
+                    Content = T("采纳", "Adopt"),
+                    Tag = item.SuggestionId.ToString(),
+                    Style = SharedStyle("PlanningSecondaryButtonStyle")
+                };
+                adopt.Click += AdoptPendingSuggestionButton_Click;
+                AutomationProperties.SetName(adopt, T("采纳建议", "Adopt suggestion"));
+                actions.Children.Add(adopt);
+            }
+
+            var strike = new Button
+            {
+                Content = T("划掉", "Dismiss"),
+                Tag = item.SuggestionId.ToString(),
+                Style = SharedStyle("PlanningSecondaryButtonStyle")
+            };
+            strike.Click += StrikePendingSuggestionButton_Click;
+            AutomationProperties.SetName(strike, T("划掉建议", "Dismiss suggestion"));
+            actions.Children.Add(strike);
+            row.Children.Add(actions);
+            PendingSuggestionGhostRegion.Children.Add(row);
+        }
+    }
+
+    private async void AdoptPendingSuggestionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadTag(sender, out var suggestionId))
+        {
+            return;
+        }
+
+        var suggestion = _session.State.PendingSuggestions.SingleOrDefault(item => item.Id == suggestionId);
+        if (suggestion is null || suggestion.Status != PendingSuggestionStatus.Pending)
+        {
+            ShowStatus(T("该建议已不可用。", "That suggestion is no longer available."), InfoBarSeverity.Warning);
+            return;
+        }
+
+        IReadOnlyList<Step> steps;
+        try
+        {
+            steps = PendingSuggestionGhostPresentation.StepsToAdopt(suggestion);
+        }
+        catch (Exception exception)
+        {
+            ShowStatus($"{T("未做任何更改。", "No changes were made.")} {exception.Message}", InfoBarSeverity.Error);
+            return;
+        }
+
+        await RunAsync(
+            () => _session.AdoptMicroSplitSuggestionAsync(suggestionId, steps),
+            T("建议已采纳。", "Suggestion adopted."));
+    }
+
+    private async void StrikePendingSuggestionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryReadTag(sender, out var suggestionId))
+        {
+            return;
+        }
+
+        await RunAsync(
+            () => _session.StrikePendingSuggestionAsync(suggestionId),
+            T("建议已划掉。", "Suggestion dismissed."));
     }
 
     private async void SaveOrganizedCaptureButton_Click(object sender, RoutedEventArgs e)

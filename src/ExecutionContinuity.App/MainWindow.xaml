@@ -370,6 +370,7 @@
                                         </Button>
                                     </Grid>
                                     <StackPanel x:Name="RouteDetailPanel" Spacing="16" />
+                                    <StackPanel x:Name="PendingSuggestionGhostRegion" Spacing="12" Visibility="Collapsed" />
                                 </StackPanel>
                             </ScrollViewer>
                             </Grid>

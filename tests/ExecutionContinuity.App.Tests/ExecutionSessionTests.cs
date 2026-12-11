@@ -1162,6 +1162,36 @@ public sealed class ExecutionSessionTests
         Assert.Contains("<ApplicationManifest>app.manifest</ApplicationManifest>", project);
     }
 
+    [Fact]
+    public async Task Failed_behavioral_record_keeps_memory_and_store_unchanged()
+    {
+        var path = NewDatabasePath();
+        try
+        {
+            var step = Step.Create("Action", "Done", "Boundary");
+            var route = Route.Create("Route", step);
+            var initial = StateTransitions.SelectActiveRoute(AppState.Create(route), route.Id);
+            await new SqliteStateStore(path).SaveAsync(initial);
+            var session = new ExecutionSession(new SqliteStateStore(
+                path,
+                beforeCommit: () => throw new InvalidOperationException("injected write failure")));
+            await session.LoadAsync();
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                session.RecordGuideStepShownAsync(route.Id, step.Id));
+
+            Assert.Empty(session.State.BehavioralEvents);
+            Assert.Equal(initial.Execution, session.State.Execution);
+            var reloaded = await new ExecutionSession(new SqliteStateStore(path)).LoadAsync();
+            Assert.Empty(reloaded.BehavioralEvents);
+            Assert.Equal(initial.Execution, reloaded.Execution);
+        }
+        finally
+        {
+            DeleteDatabase(path);
+        }
+    }
+
     private static string NewDatabasePath() =>
         Path.Combine(Path.GetTempPath(), $"execution-continuity-app-{Guid.NewGuid():N}.db");
 

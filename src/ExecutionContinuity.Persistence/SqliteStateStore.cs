@@ -90,7 +90,10 @@ public sealed class SqliteStateStore : IStateStore
         LanguagePreference LanguagePreference = LanguagePreference.FollowSystem,
         IReadOnlyList<Project>? Projects = null,
         IReadOnlyList<HistoryEvent>? History = null,
-        IReadOnlyList<TaskFlow>? TaskFlows = null)
+        IReadOnlyList<TaskFlow>? TaskFlows = null,
+        IReadOnlyList<BehavioralEvent>? BehavioralEvents = null,
+        IReadOnlyList<PendingSuggestion>? PendingSuggestions = null,
+        bool AiInterventionEnabled = false)
     {
         public static StateDocument From(AppState state) =>
             new(
@@ -101,7 +104,10 @@ public sealed class SqliteStateStore : IStateStore
                 state.LanguagePreference,
                 state.Projects,
                 state.History,
-                state.TaskFlows);
+                state.TaskFlows,
+                state.BehavioralEvents,
+                state.PendingSuggestions,
+                state.AiInterventionEnabled);
 
         public AppState ToState() =>
             AppState.Restore(
@@ -112,6 +118,9 @@ public sealed class SqliteStateStore : IStateStore
                 LanguagePreference,
                 Projects,
                 History,
-                TaskFlows);
+                TaskFlows,
+                BehavioralEvents,
+                PendingSuggestions,
+                AiInterventionEnabled);
     }
 }

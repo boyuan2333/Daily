@@ -81,10 +81,75 @@ public sealed class ExecutionSession
         string? projectName = null,
         CancellationToken cancellationToken = default) =>
         CommitAsync(
-            state => StateTransitions.SetRouteProject(
-                StateTransitions.UpdateRoute(state, routeId, title, steps),
+            state =>
+            {
+                var before = state.Route(routeId);
+                var updated = StateTransitions.SetRouteProject(
+                    StateTransitions.UpdateRoute(state, routeId, title, steps),
+                    routeId,
+                    projectName);
+                var now = DateTimeOffset.Now;
+                foreach (var step in steps.Where(item => !item.IsCompleted))
+                {
+                    var prior = before.Steps.FirstOrDefault(item => item.Id == step.Id);
+                    if (prior is null ||
+                        prior.Action != step.Action ||
+                        prior.CompletionStandard != step.CompletionStandard ||
+                        prior.DoNotDo != step.DoNotDo ||
+                        prior.FallbackAction != step.FallbackAction)
+                    {
+                        updated = StateTransitions.RecordUnfinishedStepEdited(
+                            updated,
+                            routeId,
+                            step.Id,
+                            now);
+                    }
+                }
+
+                return updated;
+            },
+            cancellationToken);
+
+    public Task RecordGuideStepShownAsync(
+        Guid routeId,
+        Guid stepId,
+        CancellationToken cancellationToken = default) =>
+        CommitAsync(
+            state => StateTransitions.RecordGuideStepShown(state, routeId, stepId, DateTimeOffset.Now),
+            cancellationToken);
+
+    public Task SetAiInterventionEnabledAsync(
+        bool enabled,
+        CancellationToken cancellationToken = default) =>
+        CommitAsync(state => StateTransitions.SetAiInterventionEnabled(state, enabled), cancellationToken);
+
+    public Task CreatePendingSuggestionAsync(
+        Guid routeId,
+        Guid? stepId,
+        PendingSuggestionKind kind,
+        string payloadJson,
+        CancellationToken cancellationToken = default) =>
+        CommitAsync(
+            state => StateTransitions.CreatePendingSuggestion(
+                state,
                 routeId,
-                projectName),
+                stepId,
+                kind,
+                payloadJson,
+                DateTimeOffset.Now),
+            cancellationToken);
+
+    public Task StrikePendingSuggestionAsync(
+        Guid suggestionId,
+        CancellationToken cancellationToken = default) =>
+        CommitAsync(state => StateTransitions.StrikePendingSuggestion(state, suggestionId), cancellationToken);
+
+    public Task AdoptMicroSplitSuggestionAsync(
+        Guid suggestionId,
+        IReadOnlyList<Step> stepsToInsert,
+        CancellationToken cancellationToken = default) =>
+        CommitAsync(
+            state => StateTransitions.AdoptMicroSplitSuggestion(state, suggestionId, stepsToInsert),
             cancellationToken);
 
     public Task CreateTaskFlowFromRouteAsync(

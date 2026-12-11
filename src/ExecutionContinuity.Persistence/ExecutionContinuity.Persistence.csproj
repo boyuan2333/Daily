@@ -7,6 +7,8 @@
   <ItemGroup>
     <ProjectReference Include="..\ExecutionContinuity.Domain\ExecutionContinuity.Domain.csproj" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.1" />
-    <PackageReference Include="SQLitePCLRaw.bundle_winsqlite3" Version="2.1.11" />
+    <!-- Windows product keeps winsqlite3; non-Windows hosts (CI/cloud) use e_sqlite3 so Domain/Persistence tests can run. -->
+    <PackageReference Include="SQLitePCLRaw.bundle_winsqlite3" Version="2.1.11" Condition="'$(OS)' == 'Windows_NT'" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" Condition="'$(OS)' != 'Windows_NT'" />
   </ItemGroup>
 </Project>

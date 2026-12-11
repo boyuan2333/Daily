@@ -181,6 +181,8 @@ public sealed class AppState
     private readonly IReadOnlyList<Project> _projects;
     private readonly IReadOnlyList<HistoryEvent> _history;
     private readonly IReadOnlyList<TaskFlow> _taskFlows;
+    private readonly IReadOnlyList<BehavioralEvent> _behavioralEvents;
+    private readonly IReadOnlyList<PendingSuggestion> _pendingSuggestions;
 
     private AppState(
         IReadOnlyList<Route> routes,
@@ -190,7 +192,10 @@ public sealed class AppState
         LanguagePreference languagePreference,
         IReadOnlyList<Project> projects,
         IReadOnlyList<HistoryEvent> history,
-        IReadOnlyList<TaskFlow> taskFlows)
+        IReadOnlyList<TaskFlow> taskFlows,
+        IReadOnlyList<BehavioralEvent> behavioralEvents,
+        IReadOnlyList<PendingSuggestion> pendingSuggestions,
+        bool aiInterventionEnabled)
     {
         _routes = routes;
         Execution = execution;
@@ -200,6 +205,9 @@ public sealed class AppState
         _projects = projects;
         _history = history;
         _taskFlows = taskFlows;
+        _behavioralEvents = behavioralEvents;
+        _pendingSuggestions = pendingSuggestions;
+        AiInterventionEnabled = aiInterventionEnabled;
     }
 
     public IReadOnlyList<Route> Routes => _routes;
@@ -218,6 +226,14 @@ public sealed class AppState
 
     public IReadOnlyList<TaskFlow> TaskFlows => _taskFlows;
 
+    /// <summary>介入行为遥测；回顾时间线不得读取。</summary>
+    public IReadOnlyList<BehavioralEvent> BehavioralEvents => _behavioralEvents;
+
+    public IReadOnlyList<PendingSuggestion> PendingSuggestions => _pendingSuggestions;
+
+    /// <summary>默认关闭的介入开关；切换不得改执行状态。</summary>
+    public bool AiInterventionEnabled { get; }
+
     public static AppState Create(params Route[] routes)
     {
         var state = new AppState(
@@ -228,7 +244,10 @@ public sealed class AppState
             LanguagePreference.FollowSystem,
             Array.Empty<Project>(),
             Array.Empty<HistoryEvent>(),
-            Array.Empty<TaskFlow>());
+            Array.Empty<TaskFlow>(),
+            Array.Empty<BehavioralEvent>(),
+            Array.Empty<PendingSuggestion>(),
+            aiInterventionEnabled: false);
         state.ValidateInvariants();
         return state;
     }
@@ -241,7 +260,10 @@ public sealed class AppState
         LanguagePreference languagePreference = LanguagePreference.FollowSystem,
         IEnumerable<Project>? projects = null,
         IEnumerable<HistoryEvent>? history = null,
-        IEnumerable<TaskFlow>? taskFlows = null)
+        IEnumerable<TaskFlow>? taskFlows = null,
+        IEnumerable<BehavioralEvent>? behavioralEvents = null,
+        IEnumerable<PendingSuggestion>? pendingSuggestions = null,
+        bool aiInterventionEnabled = false)
     {
         var routeArray = routes.ToArray();
         if (execution.ActiveRouteId is Guid activeRouteId)
@@ -270,7 +292,10 @@ public sealed class AppState
             languagePreference,
             projects?.ToArray() ?? Array.Empty<Project>(),
             history?.ToArray() ?? Array.Empty<HistoryEvent>(),
-            taskFlows?.ToArray() ?? Array.Empty<TaskFlow>());
+            taskFlows?.ToArray() ?? Array.Empty<TaskFlow>(),
+            behavioralEvents?.ToArray() ?? Array.Empty<BehavioralEvent>(),
+            pendingSuggestions?.ToArray() ?? Array.Empty<PendingSuggestion>(),
+            aiInterventionEnabled);
         state.ValidateInvariants();
         return state;
     }
@@ -313,7 +338,10 @@ public sealed class AppState
         LanguagePreference? languagePreference = null,
         IReadOnlyList<Project>? projects = null,
         IReadOnlyList<HistoryEvent>? history = null,
-        IReadOnlyList<TaskFlow>? taskFlows = null)
+        IReadOnlyList<TaskFlow>? taskFlows = null,
+        IReadOnlyList<BehavioralEvent>? behavioralEvents = null,
+        IReadOnlyList<PendingSuggestion>? pendingSuggestions = null,
+        bool? aiInterventionEnabled = null)
     {
         var next = new AppState(
             routes,
@@ -323,7 +351,10 @@ public sealed class AppState
             languagePreference ?? LanguagePreference,
             projects ?? Projects,
             history ?? History,
-            taskFlows ?? TaskFlows);
+            taskFlows ?? TaskFlows,
+            behavioralEvents ?? BehavioralEvents,
+            pendingSuggestions ?? PendingSuggestions,
+            aiInterventionEnabled ?? AiInterventionEnabled);
         next.ValidateInvariants();
         return next;
     }
@@ -916,4 +947,156 @@ public static class StateTransitions
             state.Routes,
             state.Execution with { Mode = ExecutionMode.Normal });
     }
+
+    /// <summary>
+    /// 记录引导展示了某步骤。不改执行状态、生命周期、完成标记、快照或捕获。
+    /// </summary>
+    public static AppState RecordGuideStepShown(
+        AppState state,
+        Guid routeId,
+        Guid stepId,
+        DateTimeOffset occurredAt)
+    {
+        EnsureStepBelongsToRoute(state, routeId, stepId);
+        return AppendBehavioralEvent(
+            state,
+            BehavioralEvent.Create(BehavioralEventKind.GuideStepShown, routeId, stepId, occurredAt));
+    }
+
+    /// <summary>
+    /// 记录规划侧对未完成步骤的一次保存。不改执行状态。
+    /// </summary>
+    public static AppState RecordUnfinishedStepEdited(
+        AppState state,
+        Guid routeId,
+        Guid stepId,
+        DateTimeOffset occurredAt)
+    {
+        var step = EnsureStepBelongsToRoute(state, routeId, stepId);
+        if (step.IsCompleted)
+        {
+            throw new InvalidOperationException("Only an unfinished step can record a planning edit event.");
+        }
+
+        return AppendBehavioralEvent(
+            state,
+            BehavioralEvent.Create(BehavioralEventKind.UnfinishedStepEdited, routeId, stepId, occurredAt));
+    }
+
+    public static AppState SetAiInterventionEnabled(AppState state, bool enabled) =>
+        state.With(state.Routes, state.Execution, aiInterventionEnabled: enabled);
+
+    public static AppState CreatePendingSuggestion(
+        AppState state,
+        Guid routeId,
+        Guid? stepId,
+        PendingSuggestionKind kind,
+        string payloadJson,
+        DateTimeOffset createdAt)
+    {
+        _ = state.Route(routeId);
+        if (stepId is Guid id)
+        {
+            EnsureStepBelongsToRoute(state, routeId, id);
+        }
+
+        var suggestion = PendingSuggestion.Create(routeId, stepId, kind, payloadJson, createdAt);
+        return state.With(
+            state.Routes,
+            state.Execution,
+            pendingSuggestions: state.PendingSuggestions.Append(suggestion).ToArray());
+    }
+
+    public static AppState StrikePendingSuggestion(AppState state, Guid suggestionId)
+    {
+        var target = state.PendingSuggestions.SingleOrDefault(item => item.Id == suggestionId)
+            ?? throw new InvalidOperationException("The pending suggestion does not exist.");
+        if (target.Status != PendingSuggestionStatus.Pending)
+        {
+            throw new InvalidOperationException("Only a pending suggestion can be struck.");
+        }
+
+        return state.With(
+            state.Routes,
+            state.Execution,
+            pendingSuggestions: state.PendingSuggestions
+                .Select(item => item.Id == suggestionId
+                    ? item with { Status = PendingSuggestionStatus.Struck }
+                    : item)
+                .ToArray());
+    }
+
+    /// <summary>
+    /// 采纳 MICRO_SPLIT 候选：按 UpdateRoute 不变量插入未完成步骤，不改 ExecutionState。
+    /// </summary>
+    public static AppState AdoptMicroSplitSuggestion(
+        AppState state,
+        Guid suggestionId,
+        IReadOnlyList<Step> stepsToInsert)
+    {
+        var target = state.PendingSuggestions.SingleOrDefault(item => item.Id == suggestionId)
+            ?? throw new InvalidOperationException("The pending suggestion does not exist.");
+        if (target.Status != PendingSuggestionStatus.Pending)
+        {
+            throw new InvalidOperationException("Only a pending suggestion can be adopted.");
+        }
+
+        if (target.Kind != PendingSuggestionKind.MicroSplit)
+        {
+            throw new InvalidOperationException("Only a micro-split suggestion can insert steps.");
+        }
+
+        if (stepsToInsert.Count == 0 || stepsToInsert.Any(step => step.IsCompleted))
+        {
+            throw new ArgumentException("Adopted steps must be unfinished and non-empty.", nameof(stepsToInsert));
+        }
+
+        var route = state.Route(target.RouteId);
+        var merged = route.Steps.ToList();
+        int index;
+        if (target.StepId is Guid anchorStepId)
+        {
+            var anchorIndex = merged.FindIndex(step => step.Id == anchorStepId);
+            if (anchorIndex < 0)
+            {
+                throw new InvalidOperationException("The suggestion anchor step must still belong to the route.");
+            }
+
+            index = anchorIndex + 1;
+        }
+        else
+        {
+            var firstUnfinished = merged.FindIndex(step => !step.IsCompleted);
+            index = firstUnfinished < 0 ? merged.Count : firstUnfinished;
+        }
+
+        merged.InsertRange(index, stepsToInsert);
+        var updated = UpdateRoute(state, route.Id, route.Title, merged);
+        return updated.With(
+            updated.Routes,
+            updated.Execution,
+            pendingSuggestions: updated.PendingSuggestions
+                .Select(item => item.Id == suggestionId
+                    ? item with { Status = PendingSuggestionStatus.Adopted }
+                    : item)
+                .ToArray());
+    }
+
+    private static Step EnsureStepBelongsToRoute(AppState state, Guid routeId, Guid stepId)
+    {
+        var route = state.Route(routeId);
+        var step = route.Steps.SingleOrDefault(item => item.Id == stepId);
+        if (step is null)
+        {
+            throw new InvalidOperationException("The step does not belong to the route.");
+        }
+
+        return step;
+    }
+
+    private static AppState AppendBehavioralEvent(AppState state, BehavioralEvent behavioralEvent) =>
+        state.With(
+            state.Routes,
+            state.Execution,
+            behavioralEvents: state.BehavioralEvents.Append(behavioralEvent).ToArray());
 }

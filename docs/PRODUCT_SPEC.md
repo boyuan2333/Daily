@@ -148,6 +148,6 @@ Guide mode then displays a safe no-active-route state with a primary direction, 
 
 ## 5. MVP Scope
 
-MVP-0 provides the domain state model, local durable persistence, and restart recovery. MVP-1 adds route editing, one-next-action guide mode, capture, pause, and stuck behavior. MVP-2 adds tray access, a global shortcut, and optional user-controlled startup. MVP-3 may add user-triggered AI decomposition.
+MVP-0 provides the domain state model, local durable persistence, and restart recovery. MVP-1 adds route editing, one-next-action guide mode, capture, pause, and stuck behavior. MVP-2 adds tray access, a global shortcut, and optional user-controlled startup.
 
-MVP-0 through MVP-2 must work without AI or network access. Accounts, cloud synchronization, gamification, points, statistics, automated prioritization, notification campaigns, medical claims, and automatic mental-state recognition are out of scope.
+MVP-0 through MVP-2 must work without AI or network access. An optional, default-off, event-driven field-ops AI layer may exist alongside those phases: when it is disabled, unconfigured, or unreachable, complete, pause, capture, stuck, resume, and planning edit flows remain fully usable and identical to the non-AI product. The layer must never complete, check off, archive, delete, switch routes, or rewrite execution state (`activeRouteId`, `currentStepId`, lifecycle, step completion, snapshots, or capture raw text). User-triggered AI decomposition may still appear as an additional planning aid; neither form is a prerequisite for MVP-0 through MVP-2. Accounts, cloud synchronization, gamification, points, statistics, automated prioritization, notification campaigns, medical claims, and automatic mental-state recognition remain out of scope.

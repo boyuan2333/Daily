@@ -25,8 +25,8 @@ Guide mode is an interaction mode the user enters explicitly or the application 
 ## Scope Guardrails
 
 - Local-first and offline-capable are required for MVP-0 through MVP-2.
-- Do not add accounts, cloud sync, collaboration, gamification, scoring, analytics dashboards, notification spam, automatic AI, or autonomous prioritization.
-- User-triggered AI decomposition is an optional MVP-3 capability only; it cannot be required by earlier phases.
+- Do not add accounts, cloud sync, collaboration, gamification, scoring, analytics dashboards, notification spam, or autonomous prioritization.
+- AI, if present, is an optional default-off event-driven field-ops layer: do not auto-modify execution state, auto-prioritize, or call the model during silence windows; when AI is off or unreachable the app must remain fully usable. Explicit user-triggered decomposition may still appear later as a planning aid; neither form is required by MVP-0 through MVP-2. Confirmed product wording lives in `docs/PRODUCT_SPEC.md` and `docs/IMPLEMENTATION_PLAN.md`; field-ops engineering conventions are in `docs/plans/2026-11-29-ai-intervention-direction.md` §11.
 - Preserve captured ideas so they can be reviewed, converted, or archived in planning mode.
 - Archiving is reversible. Inbox entries, routes, steps, and execution snapshots must never be implicitly deleted. Deletion requires explicit user initiation and confirmation; interface simplification, automatic cleanup, and state transitions are never deletion reasons.
 
@@ -47,7 +47,8 @@ Use the relevant sections of these documents as needed; this is not a reading ch
 - Technical choices and delivery scope: the confirmed decisions and relevant phase in `docs/IMPLEMENTATION_PLAN.md`, plus the assigned task's plan in `docs/plans/` if provided.
 - Windows UI verification: the applicable flows and isolated-fixture instructions in `docs/MANUAL_ACCEPTANCE.md`.
 - Earlier UI fixes or environment investigations: `docs/UI_FIX_BACKLOG.md` and `docs/TECHNICAL_SPIKE.md` are historical context. Recheck mutable status and environment facts when they matter to the task.
-- 当前统一推进方向与任务队列：`docs/plans/2026-11-23-fluent-redesign-roadmap.md`（UI/呈现层工作以其为准，按队列顺序推进）。
+- 当前统一推进方向与任务队列：`docs/plans/2026-11-29-ai-first-roadmap.md`（按该队列顺序推进）。设计依据是 `docs/plans/2026-11-29-ai-intervention-direction.md`。`docs/plans/2026-11-23-fluent-redesign-roadmap.md` 保留；其中的 Fluent 九步已并入新队列后段，不再单独作为队列权威。
+- 用户已决定（2026-12-11）：AI 为默认关闭的事件驱动可选场务层；关闭或不可达时应用必须完整可用；AI 不得完成、勾选、归档或改写执行状态；引导模式不显示鬼影，建议只在规划模式。规范正文与介入方向 §11 工程约定已套用/批准。
 
 ## Completion & Permissions
 

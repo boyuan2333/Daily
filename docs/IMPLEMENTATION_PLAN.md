@@ -39,7 +39,7 @@
 - Planning destinations provide lightweight local search and limited explicit filters. Search preserves grouping, keeps Archive separate, and never infers priority or changes content state.
 - Archiving is reversible; implicit deletion is prohibited and explicit deletion requires user confirmation.
 - Planning edits cannot silently invalidate the active route's newest valid snapshot; an explicit deletion retains history and requires explicit recovery-path resolution.
-- AI, if added, is user-triggered MVP-3 only and is not a prerequisite for MVP-0 through MVP-2.
+- AI, if present, is an optional default-off event-driven field-ops layer and is not a prerequisite for MVP-0 through MVP-2. Disabled or unreachable AI must leave core flows fully usable. AI must never complete, check off, archive, or rewrite execution state. Explicit user-triggered decomposition may still be offered later as a planning aid.
 - Planning is organized as four sections — Tasks, Routes (with Task Flows), Inbox, and Review — with Archive as a secondary entry and Settings at application level. Changing destination, view, or grouping never changes execution state.
 - A task is the Planning projection of a step; the calendar view and the task list project the same step collection and never hold a second completion state. A step may carry an optional planned date and time; records without a date stay unscheduled and are never back-filled.
 - Each route may reference at most one optional project by name; project grouping and search are organizational only.
@@ -94,6 +94,8 @@
 4. Validate AC-10 on supported Windows environments and repeat offline core-flow tests.
 
 ### MVP-3: User-Triggered AI Decomposition
+
+The default-off event-driven field-ops layer (telemetry, silence-first windows, four actions, pending suggestions, provider seam) may land before or beside this phase; it does not replace the rule that AI never alters execution state without explicit user adoption in planning.
 
 1. Provide an explicit user command to request optional AI assistance while planning.
 2. Keep output reviewable and non-automatic; it cannot alter the active route without explicit planning-mode confirmation.

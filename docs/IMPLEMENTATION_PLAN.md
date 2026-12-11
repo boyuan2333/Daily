@@ -48,7 +48,7 @@
 
 ### Confirmed Technical Decisions
 
-- Local persistence is SQLite through `Microsoft.Data.Sqlite.Core` and `SQLitePCLRaw.bundle_winsqlite3`; the UI project references only the Persistence project and does not add a separate SQLite provider.
+- Local persistence is SQLite through `Microsoft.Data.Sqlite.Core` and `SQLitePCLRaw.bundle_winsqlite3` on Windows; non-Windows build hosts may reference `SQLitePCLRaw.bundle_e_sqlite3` only so Domain/Persistence tests can run. The UI project references only the Persistence project and does not add a separate SQLite provider.
 - The desktop shell is an unpackaged local-debug WinUI 3 application on .NET 10. MSIX remains deferred to MVP-2.
 
 ### Proposed Design

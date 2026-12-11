@@ -78,35 +78,35 @@ Fluent 各步在自己的验收之外，还要满足：
 
 ## 6. 任务队列（15 步）
 
-- [ ] 1. 行为遥测与存储。
+- [x] 1. 行为遥测与存储。
   目标：把介入判断要用的本地事实记下来，重启还在，且任何记录动作都不改执行状态。
   范围：`src/ExecutionContinuity.Domain`、`src/ExecutionContinuity.Persistence`、`ExecutionSession`。新增独立于 `HistoryEvent` 的追加型行为事件（步骤被引导展示、规划侧保存了对未完成步骤的编辑；预留延期种类但不在没有用户动作时发射）。同一 SQLite 文件新表。不新增跳过步骤的转换。不调用网络。
   验收：记录和恢复之后，`activeRouteId`、`currentStepId`、生命周期、完成标记、快照、捕获原文都不变；存储失败不报告已记录；`HistoryEvent` 的五种种类不增加；回顾不读这张表；纯函数能算出距上次完成的分钟、自上次完成以来的编辑次数、近期完成次数。阈值不在本步写成产品决定。
   测试：先写失败的 Domain 测试，再写 Persistence 往返。命令：`dotnet test tests/ExecutionContinuity.Domain.Tests/ExecutionContinuity.Domain.Tests.csproj --no-restore` 与 `dotnet test tests/ExecutionContinuity.Persistence.Tests/ExecutionContinuity.Persistence.Tests.csproj --no-restore`，然后 `dotnet test ExecutionContinuity.slnx --no-restore`。失败用例：存储抛错时内存中的执行状态与事件都保持原样。
   提交：`feat(domain): 记录不改执行状态的行为遥测`
 
-- [ ] 2. 沉默优先的介入状态机。
+- [x] 2. 沉默优先的介入状态机。
   目标：只用本地事实决定沉默、冷启动、停滞或收尾。沉默优先。本步不调用模型。
   范围：Domain 纯函数。输入为行为事实、当前步骤结构、可注入阈值。谓词按方向文档 §4 的顺序互斥。缺数据返回沉默。收尾对着刚被用户完成的那一步，不套到新的当前步骤。任何显式完成都打开收尾窗口（方向 §11.5）。停滞里的延期先统计该步骤的暂停次数（方向 §11.6）。
   验收：稳定推进只能得到沉默；冷启动、停滞、收尾的正例互不重叠；刚完成一步时新的当前步骤不是收尾对象；阈值换一组常量时路由规则仍成立。
   测试：Domain 表驱动测试覆盖五条顺序和「缺数据 → 沉默」。命令同步骤 1 的 Domain 项目，并跑全量 `dotnet test ExecutionContinuity.slnx --no-restore`。
   提交：`feat(domain): 加入沉默优先的介入状态机`
 
-- [ ] 3. 四种动作枚举。
+- [x] 3. 四种动作枚举。
   目标：模型的唯一出口是 `SILENT`、`MICRO_SPLIT`、`UNBLOCK`、`REINFORCE`。窗口不允许的结果降为沉默并丢弃载荷。
   范围：Domain 类型与校验函数。`MICRO_SPLIT` 最多 3 条候选，每条含动作、完成标准、不做边界，其中一条标记为约 5 分钟起步。`UNBLOCK` 是一份草稿或模板，不是成品。`REINFORCE` 只含刚完成动作和进度差的短文本，不含分数、连续次数、建议列表。冷启动允许 `MICRO_SPLIT`；停滞允许 `MICRO_SPLIT` 或 `UNBLOCK`；收尾只允许 `REINFORCE`；沉默窗口只有 `SILENT`。本步不写路线、不调用提供者。
   验收：超条数、缺字段、错窗口都变成 `SILENT` 且无载荷；合法载荷原样保留；校验函数不修改 `AppState`。
   测试：Domain 单测覆盖四种合法形状和上述拒绝。全量 `dotnet test ExecutionContinuity.slnx --no-restore`。
   提交：`feat(domain): 将介入输出限制为四种动作`
 
-- [ ] 4. 不能改写执行状态的待采纳建议。
+- [x] 4. 不能改写执行状态的待采纳建议。
   目标：建议以待采纳状态存在；采纳和划掉都是显式用户动作；任何建议路径都不能完成、归档、切换或勾选。
   范围：Domain + Persistence + `ExecutionSession`。建议挂在路线或步骤上，含种类、载荷、`Pending` / `Adopted` / `Struck`。创建建议不调用完成、归档、选择活动路线或捕获。划掉只改建议状态。采纳通过与 `UpdateRoute` 相同的不变量插入未完成步骤：保留当前步骤和受保护的返回锚点步骤，不改 `ExecutionState`，不把新步骤标成已完成。忽略 = 保持 `Pending`。收件箱原文和整理稿不因建议改变。
   验收：创建、划掉、忽略前后执行状态字节级语义不变（标识、生命周期、完成标记、快照、捕获）；采纳后新步骤未完成且当前步骤仍是原来的那一步；试图采纳掉受保护锚点或当前步骤的更新被拒绝；重启后建议仍在；一次采纳是一次已确认的存储写入。
   测试：Domain 不变量测试 + Persistence 往返 + 失败存储不确认成功。全量 `dotnet test ExecutionContinuity.slnx --no-restore`。
   提交：`feat(domain): 增加不能改写执行状态的待采纳建议`
 
-- [ ] 5. 提供者接口与空实现。
+- [x] 5. 提供者接口与空实现。
   目标：后端可替换，默认不离开本机；关闭或失败时路由器不外发上下文。本步不依赖 WinUI。
   范围：接口、空实现和路由器放在 Domain（步骤 3 的动作类型复用）。接口只接收已最小化的请求，不接收整个 `AppState`。`NoOp` 返回 `SILENT`。测试假实现放在测试项目。路由器：未启用、窗口为沉默、或提供者抛错时不得调用提供者，结果为 `SILENT`。启用开关默认关，作为与语言偏好同类的应用设置写入 `AppState` 并经现有 SQLite 往返；切换开关不改执行状态。不在本步改 `ExecutionSession` 或 XAML。不实现 HTTP、本地模型进程或密钥存储。
   验收：默认关闭时，若假实现被调用则测试失败；开启且窗口匹配时才调用一次；提供者异常不改变执行状态，也不留下已采纳建议；开关往返不改 `activeRouteId`。

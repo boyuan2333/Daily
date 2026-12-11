@@ -52,10 +52,10 @@
 
 ## 当前基线
 
-- `dotnet build ExecutionContinuity.slnx --no-restore --verbosity minimal`：通过，0 个警告，0 个错误。
-- `dotnet test ExecutionContinuity.slnx --no-build --verbosity minimal`：通过，App 60、Domain 43、Persistence 9，共 112 个测试。
+- `dotnet build ExecutionContinuity.slnx --no-restore --verbosity minimal`：历史基线曾记录通过、0 警告 0 错误；本环境若无 `dotnet` 则以提交当时证据为准，开工前请重跑。
+- `dotnet test`：`8ab2818` 记录全量 160/160；当前树仍可数出 160 个 `[Fact]`/`[Theory]`（旧文「App 60 / Domain 43 / Persistence 9 = 112」已过时，勿再引用）。
 - 实际窗口基线：隔离 fixture 下的 `Daily` 窗口探针通过；UI-004 已完成 default、520x680 和 1280x760 的真实窗口验收与截图。尚未实现的任务不包含在该验收结论中；仓库中的 Stitch 图片仍只是参考图。
-- 工作区存在未提交修改。任何 Session 都必须先检查 `git status --short`，不得覆盖无关改动。
+- 任何 Session 都必须先检查 `git status --short`，不得覆盖无关改动。
 - 2026-09-21 维护记录（D1/E-1 切片）：`Route` 已具备可选项目字段与 `Project` 实体，因此 UI-005 的「按项目」和 UI-006 的项目搜索阻塞已解除；UI-005、UI-006 均按已完成处理。同时新增 Planning 四板块外壳（任务 / 路线与任务流 / 收件箱 / 回顾）、任务板块（日历与任务列表）、任务流蓝图与实例、以及读取 `AppState.History` 的只读回顾时间线；对应验收见 `ACCEPTANCE.md` AC-29 至 AC-33。上文「能力等级」与「使用方式」两节仍保留 2026-08 的历史写法，尚未按 P1 审计建议收敛。
 
 ## 总览状态回填（2026-11-29）
@@ -69,6 +69,8 @@
 - UI-002 已合入 main：`e4c51ab`，随后 `a532674`、`9498ea2` 修合并残留。
 
 回填结果：UI-002 为已完成；UI-009 为已完成（删除延后）；UI-011 为不实施；UI-012、UI-014、UI-015 为已完成。UI-008 仍是待认领，上述提交没有声称做完它。
+
+核对备注（2026-12-11 文档审查）：`8ab2818` 引入的契约测试文件仍在树中（含 `RouteDetailReadOnly*`、`Ui012*`、`Ui014*`、`Ui015*`、`ControlGeometry*`、`Segmented*`、`NewRoute*`）。UI-010 正文仍写「32px / 圆角 8」，但 `App.xaml` 注释与 `ControlGeometryContractTests` 实际断言为方案 A「高 36 / 圆角 12 / 焦点环 15」——以代码与测试为准；下方 UI-010 过程记录未改写。
 
 ## 任务总览
 
@@ -545,7 +547,7 @@ Routes 右栏在标准桌面宽度下恒为编辑表单（`MainWindow.xaml:284` 
 - **体量：** 中
 - **风险：** 中
 - **推荐等级：** B
-- **依赖：** UI-010、UI-011
+- **依赖：** UI-010（UI-011 已否决，不阻塞）
 
 ### 完成标准
 

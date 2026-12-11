@@ -2,7 +2,7 @@
 
 > 本文记录用户 boyuan 在与 Gemini 的规划会话里确定、并要求写入仓库的介入设计，再映射到 Daily 已有概念。
 > 用户已决定：AI 优先，把 AI 集成在路线图里提前。执行队列见 [`2026-11-29-ai-first-roadmap.md`](2026-11-29-ai-first-roadmap.md)。
-> 产品行为的现行权威仍是 `docs/PRODUCT_SPEC.md`、`docs/ACCEPTANCE.md`、`docs/IMPLEMENTATION_PLAN.md`。本文与三者冲突的句子是**待确认修订**，确认前不改那三份文件，实现也不得把待确认项当成已确认行为。
+> 产品行为的现行权威仍是 `docs/PRODUCT_SPEC.md`、`docs/ACCEPTANCE.md`、`docs/IMPLEMENTATION_PLAN.md`。本文已决定、但尚未套进那三份文件的句子，以本节与 §9 起草稿为准推进实现；**不要**在未经用户批准套用的提交里直接改规范正文。其余开放问题仍不是已确认行为。
 
 ## 1. 决定状态
 
@@ -10,9 +10,9 @@
 | --- | --- |
 | 路线图改为 AI 优先，Fluent 九步后移、不删除 | 已决定（用户，2026-11-29） |
 | 本文的场务原则、三个时机窗口、三层深度、四种动作 | 方向已记录，供队列实现；不改写现行规范正文 |
-| AI 从「仅用户点名触发的 MVP-3」调整为「默认可关的事件驱动可选层」 | 待确认的 `PRODUCT_SPEC` / `IMPLEMENTATION_PLAN` 修订，见 §9 |
-| 引导模式可否出现一行环境提示 | 待确认，见 §10 与 §11 |
-| 阈值、提供者、建议画在哪、遥测存在哪 | 开放，见 §11 |
+| AI 调整为「默认关闭、关闭或不可达时应用完整可用、事件驱动的可选场务层」；仍不得完成 / 勾选 / 归档 / 改执行状态 | 用户已决定（2026-12-11）；`PRODUCT_SPEC` / `IMPLEMENTATION_PLAN` 正文改句见 §9 起草稿，套用另开提交 |
+| 引导模式是否显示鬼影 / 环境建议 | 用户已决定（2026-12-11）：**不显示**；建议只在规划模式；引导保持唯一可执行动作 |
+| 频率、提供者、遥测存在哪、摩擦类型等 | 仍开放，见 §11 |
 
 ## 2. 原则
 
@@ -50,7 +50,7 @@ AI 是场务，不是做事的人。用户保留最后一次勾选。奖励信�
 | 改了多次仍无进展 | `UpdateRoute` 不写历史 | 新增行为事件 |
 | 待采纳 / 鬼影建议 | 无 | 新增。未采纳之前不是 `Step` |
 | 介入窗口与动作枚举 | 无 | 新增 |
-| 模型提供者 | 无实现。规范把 AI 写成可选的 MVP-3 用户触发分解 | 新增缝，见 §9 |
+| 模型提供者 | 无实现。规范正文仍写可选 MVP-3 用户触发分解；方向已改为默认可关的事件驱动场务层（正文待套用） | 新增缝，见 §9 |
 
 规划模式负责写入路线：步骤、完成标准、不做边界、备选动作。引导模式只读活动路线的一个可执行动作，并允许完成、暂停、捕获、报告卡住。捕获成功后回到原来的当前动作。
 
@@ -131,7 +131,7 @@ L3 占用的是现有的、持久化成功之后才出现的短确认，不新�
 
 - 勾选永远由人触发，并保留一次短暂的确认。确认出现在持久写入成功之后。
 - AI 建议的步骤处于待采纳 / 鬼影状态，直到人采纳或划掉。禁止静默写入路线。
-- 提示用环境界面或鬼影文字。禁止模态对话框。
+- 鬼影文字只出现在规划模式；禁止模态对话框；引导模式不用环境提示承载建议。
 - 忽略的代价是零：不扣进度、不反复弹、不挡住完成、暂停或捕获。保持未采纳即可，不必先处理建议才能继续。
 
 ## 9. 离线、本地与提供者缝
@@ -144,14 +144,14 @@ AI 是可选层：
 - 关闭、未配置或调用失败时，完成、暂停、捕获、卡住、恢复、规划编辑都与今天一致。
 - 失败不得显示成「建议已采纳」或「动作已完成」。
 
-提供者缝（建议，待确认后实现）：
+提供者缝（产品姿势已决定；具体供应商仍开放，见 §11）：
 
 - 一个接口，例如只含「根据已最小化的请求返回结构化动作」。接口与空实现放在领域层，不引用网络或供应商 SDK，这样无窗口环境也能测。
 - 默认实现是空操作，固定返回 `SILENT`。测试用假实现返回写死的动作。
 - 本地模型或远程模型都从这一个接口接入，由用户以后配置。队列的地基步不实现具体供应商，也不为每种供应商做工厂层次。
 - 这是对工程守则「不为尚未发生的场景加接口」的一次明确例外，范围只到这一条缝和空实现 / 假实现。
 
-隐私默认值（建议，待确认）：
+隐私默认值（建议，待确认；不因 2026-12-11 的产品姿势决定而自动成立）：
 
 - 选择加入。默认没有任何任务文本离开本机。
 - 关闭时不组装外发载荷。
@@ -159,13 +159,45 @@ AI 是可选层：
 - 应用须能向用户说明这次会离开本机的字段。密钥由用户配置，不写进仓库。
 - 应用本身不因 AI 要求账号或云同步。
 
-### 待确认的规范修订
+### 规范修订：已决定姿势与建议改句
 
-确认前不要改 `PRODUCT_SPEC.md` 与 `IMPLEMENTATION_PLAN.md` 里的已确认句。建议日后改成：
+**已决定（用户，2026-12-11）：** AI 是默认关闭的事件驱动可选场务层；关闭、未配置或不可达时，完成 / 暂停 / 捕获 / 卡住 / 恢复 / 规划编辑须与今天一致、完整可用；AI 仍不得完成、勾选、归档、删除或改写执行状态（含 `activeRouteId`、`currentStepId`、生命周期、完成标记、快照、捕获原文）。它不是「只有人点了分解按钮才许出现」，也不是自动完成、自动选路线或自动优先级。
 
-1. `PRODUCT_SPEC` §5 与 `IMPLEMENTATION_PLAN` §1：AI 仍不是 MVP-0 至 MVP-2 的依赖；在此之外，允许一个默认关闭的事件驱动场务层。它不是「只有人点了分解按钮才许出现」，也不是自动完成、自动选择路线或自动优先级。
-2. `AGENTS.md` 范围守则里的「不要自动 AI」：收窄为「不要自动改执行状态、不要自动优先级、不要在沉默期呼叫模型」。三个窗口内的可选提示是否算已批准，等本修订确认。
-3. 数据保护句保持不变：AI 输出不是删除或覆盖用户数据的理由。捕获原文不被模型覆盖。
+**尚未套用：** 下面改句只是起草稿。确认套用前**不要**改 `PRODUCT_SPEC.md` 与 `IMPLEMENTATION_PLAN.md` 里的已确认句；套用时另开文档提交。
+
+#### 建议改句：`PRODUCT_SPEC.md` §5 MVP Scope
+
+现行：
+
+> MVP-3 may add user-triggered AI decomposition.
+>
+> MVP-0 through MVP-2 must work without AI or network access. Accounts, cloud synchronization, gamification, points, statistics, automated prioritization, notification campaigns, medical claims, and automatic mental-state recognition are out of scope.
+
+建议改为：
+
+> MVP-0 through MVP-2 must work without AI or network access. An optional, default-off, event-driven field-ops AI layer may exist alongside those phases: when it is disabled, unconfigured, or unreachable, complete, pause, capture, stuck, resume, and planning edit flows remain fully usable and identical to the non-AI product. The layer must never complete, check off, archive, delete, switch routes, or rewrite execution state (`activeRouteId`, `currentStepId`, lifecycle, step completion, snapshots, or capture raw text). User-triggered AI decomposition may still appear as an additional planning aid; neither form is a prerequisite for MVP-0 through MVP-2. Accounts, cloud synchronization, gamification, points, statistics, automated prioritization, notification campaigns, medical claims, and automatic mental-state recognition remain out of scope.
+
+#### 建议改句：`IMPLEMENTATION_PLAN.md` §1 Confirmed Product Decisions
+
+现行：
+
+> - AI, if added, is user-triggered MVP-3 only and is not a prerequisite for MVP-0 through MVP-2.
+
+建议改为：
+
+> - AI, if present, is an optional default-off event-driven field-ops layer and is not a prerequisite for MVP-0 through MVP-2. Disabled or unreachable AI must leave core flows fully usable. AI must never complete, check off, archive, or rewrite execution state. Explicit user-triggered decomposition may still be offered later as a planning aid.
+
+#### 建议改句：`IMPLEMENTATION_PLAN.md` §2 MVP-3 标题与条目
+
+现行标题 `MVP-3: User-Triggered AI Decomposition` 可保留为「规划侧显式分解」增量，并在段首加一句：
+
+> The default-off event-driven field-ops layer (telemetry, silence-first windows, four actions, pending suggestions, provider seam) may land before or beside this phase; it does not replace the rule that AI never alters execution state without explicit user adoption in planning.
+
+#### 建议同步：`AGENTS.md` 范围守则（可与套用提交一并改，或先改 Context 句）
+
+- 「不要自动 AI」收窄为：不要自动改执行状态、不要自动优先级、不要在沉默窗口呼叫模型。
+- 「User-triggered AI decomposition is an optional MVP-3 capability only」改为与上文同一姿势：可选、默认关闭、事件驱动场务层；早期阶段不可依赖；关闭或不可达时应用完整可用。
+- 数据保护句保持不变：AI 输出不是删除或覆盖用户数据的理由；捕获原文不被模型覆盖。
 
 ## 10. 与现行红线的衔接
 
@@ -179,17 +211,22 @@ AI 是可选层：
 - 无备选的卡住流程仍是一句话障碍 + 暂停锚点 + 返回或稍后继续。模型不另写一篇建议。
 - 不做积分、连续打卡、排行榜、通知轰炸、分析仪表盘。近期完成次数只作为提示词里的数，不画成连续记录。
 
-待确认、因此队列里必须做成可关掉的一点：
+已决定的呈现边界（用户，2026-12-11）：
 
-- 现行引导模式「不展示建议」。若确认允许，引导里也只有一行从属于当前动作的鬼影，不是第二个主动作，不是选择列表。采纳新步骤仍走规划编辑的不变量（保留当前步骤和受保护锚点，不改 `ExecutionState`）。在确认之前，实现可以先把鬼影放在规划侧；引导侧是否显示由 §11 的开放问题决定，默认不要先打破「引导不展示建议」。
+- 引导模式**不显示**鬼影或环境建议行；可执行动作始终只有原来的那一个。
+- 待采纳 / 鬼影建议**只**出现在规划模式（路线详情）。采纳与划掉只在规划模式，且走规划编辑不变量：保留当前步骤和受保护锚点，不改 `ExecutionState`。
+- `REINFORCE` 若呈现，只占用既有的、持久化成功之后的短确认，不在引导里新增建议表面或第二主动作。
 
 ## 11. 开放问题
 
 请用户拍板。未拍板前，队列用本节的临时约定，并把约定写进测试名或常量注释，方便以后替换。
 
-1. **阈值。** 停滞要多久、编辑几次、暂停几次才算空转；收尾窗口多长；动作多长算「太大」；怎样算稳定推进。临时约定：常量可注入，缺数据则沉默。
+1. **频率。** 停滞要多久、编辑几次、暂停几次才算空转；收尾窗口多长；动作多长算「太大」；怎样算稳定推进。临时约定：常量可注入，缺数据则沉默。
 2. **提供者。** 用哪一个本地或远程模型，密钥放在哪，失败时的可见文案。临时约定：只做空操作与假实现，默认关闭。
-3. **建议画在哪。** 只在规划的路线详情，还是引导里也有一行鬼影；采纳是否只允许在规划模式。临时约定：采纳只在规划模式，并且不改执行状态；引导在本问题确认前不增加选择，也不把鬼影变成可执行动作。
+3. ~~**建议画在哪。**~~ **已决定（2026-12-11）：** 只在规划路线详情；引导不显示鬼影；采纳只在规划模式且不改执行状态。
 4. **遥测存在哪。** 独立于 `HistoryEvent` 的追加列表（推荐，同一 SQLite 文件、新表，回顾不展示），还是扩展历史事件种类。保留多久。临时约定：独立列表，不进回顾。
 5. **哪一步算「关键」。** 临时约定：任何一次用户显式完成都打开收尾窗口，不另做关键步骤分类。
 6. **「延期 / 跳过」算什么。** 临时约定：先统计该步骤上的 `Paused`；预留延期事件种类，但没有新的用户动作就不发射。不实现跳过步骤。
+7. **规范正文套用。** §9 起草的 `PRODUCT_SPEC` / `IMPLEMENTATION_PLAN`（及可选的 `AGENTS` 范围守则）改句，是否按原文套用。确认前规范正文保持旧句。
+8. **隐私默认值。** §9 的选择加入 / 外发说明是否定为产品默认。临时约定：关闭时不外发；打开后只发最小化材料。
+9. **摩擦类型字段。** §6 的含糊 / 望而生畏 / 琐碎是否进入任务数据。临时约定：不进请求 Schema，不作画像。

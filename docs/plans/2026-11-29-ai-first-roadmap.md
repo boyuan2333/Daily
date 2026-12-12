@@ -1,8 +1,12 @@
 # Daily 统一推进路线图 —— AI 优先（2026-11-29）
 
-> 本文件是执行队列的方向权威，取代 [`2026-11-23-fluent-redesign-roadmap.md`](2026-11-23-fluent-redesign-roadmap.md) 的队列顺序。11-23 文件保留，不删除；其中的 Fluent 九步并入本文件后段。
-> 设计依据是 [`2026-11-29-ai-intervention-direction.md`](2026-11-29-ai-intervention-direction.md)。
+> **状态（2026-12-12）：本文件不再是当前队列权威（superseded）。**  
+> 用户已决定界面壳换到 Electron。执行顺序以 [`2026-12-12-electron-shell-migration-roadmap.md`](2026-12-12-electron-shell-migration-roadmap.md) 为准。本文保留，不删除。  
+> 已完成的 AI 地基步骤 1–5 仍然有效；原步骤 6（WinUI 鬼影 / PR #5）不再作为待合并工作；原步骤 7–15 的 Fluent/WinUI 重构不再按原样执行，仍成立的产品与视觉意图已收进新八步。  
+> 设计依据仍是 [`2026-11-29-ai-intervention-direction.md`](2026-11-29-ai-intervention-direction.md)。  
 > 产品行为的权威仍是 `docs/PRODUCT_SPEC.md`、`docs/ACCEPTANCE.md`、`docs/IMPLEMENTATION_PLAN.md`。介入方向的场务姿势与 §11 工程约定已获用户批准（2026-12-11）；规范正文已套用可选场务层表述。
+
+> ~~本文件是执行队列的方向权威，取代 [`2026-11-23-fluent-redesign-roadmap.md`](2026-11-23-fluent-redesign-roadmap.md) 的队列顺序。~~（历史说明，已被 2026-12-12 Electron 路线图取代。）
 
 ## 1. 使命
 
@@ -191,6 +195,5 @@ Fluent 各步在自己的验收之外，还要满足：
 
 ## 8. 协作约定
 
-- 开工前读本文件，只领最早的未完成步骤。不从 11-23 的第 1 步另开一条并行队列。
-- 11-23 的提交信息在本文件步骤 7–15 中保持原句，便于对照。
-- 改变已批准的 §11 工程约定或队列顺序，须先改介入方向文档 / 本文件并经用户确认。小问题按最小改动自行决策并记入常量注释或测试名。
+- **本文件已 superseded。** 开工前读 `docs/plans/2026-12-12-electron-shell-migration-roadmap.md`，只领该队列最早的未完成步骤。不要从本文件或 11-23 另开并行队列。
+- 改变已批准的 §11 工程约定或新队列顺序，须先改介入方向文档 / Electron 路线图并经用户确认。小问题按最小改动自行决策并记入常量注释或测试名。

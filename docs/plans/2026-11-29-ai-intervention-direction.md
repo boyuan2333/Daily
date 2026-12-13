@@ -1,7 +1,7 @@
 # Daily 介入方向 —— AI 只做场务（2026-11-29）
 
 > 本文记录用户 boyuan 在与 Gemini 的规划会话里确定、并要求写入仓库的介入设计，再映射到 Daily 已有概念。
-> 用户已决定：AI 优先，把 AI 集成在路线图里提前。执行队列见 [`2026-11-29-ai-first-roadmap.md`](2026-11-29-ai-first-roadmap.md)。
+> 用户已决定：AI 优先，把 AI 集成在路线图里提前。执行队列现以 [`2026-12-12-electron-shell-migration-roadmap.md`](2026-12-12-electron-shell-migration-roadmap.md) 为准（[`2026-11-29-ai-first-roadmap.md`](2026-11-29-ai-first-roadmap.md) 已标明 superseded；其已完成的地基步骤 1–5 仍有效）。
 > 产品行为的现行权威仍是 `docs/PRODUCT_SPEC.md`、`docs/ACCEPTANCE.md`、`docs/IMPLEMENTATION_PLAN.md`。§9 建议改句已于 2026-12-11 用户批准后套入规范正文。§11 中标为已决定的工程约定按原文推进；未列出的细节按最小改动自行取临时约定并记入测试名或常量注释。
 
 ## 1. 决定状态

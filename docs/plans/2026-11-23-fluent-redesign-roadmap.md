@@ -1,6 +1,9 @@
 # Daily 统一推进路线图 —— Fluent Design 重构（2026-11-23）
 
-> **状态（2026-11-29）：本文件不再是当前队列权威。** 用户已决定 AI 优先。执行顺序以 [`2026-11-29-ai-first-roadmap.md`](2026-11-29-ai-first-roadmap.md) 为准；设计依据是 [`2026-11-29-ai-intervention-direction.md`](2026-11-29-ai-intervention-direction.md)。本文保留，不删除。下面的 Fluent 九步仍要做，但排在新队列的第 7–15 步。§3 的四项视觉决定仍然锁定。
+> **状态（2026-12-12）：本文件仍不是当前队列权威（superseded）。**  
+> 当前执行顺序以 [`2026-12-12-electron-shell-migration-roadmap.md`](2026-12-12-electron-shell-migration-roadmap.md) 为准。本文保留，不删除。  
+> 原先挂在 11-29 队列后段的 Fluent/WinUI 九步**不再按原样执行**；§3 中的 Mica/Acrylic 与 WinUI 拆壳要求已改写为框架无关的视觉意图，收进新路线图。Direction C 原则、720/390/320、最小窗口 480×320 仍成立。  
+> 历史状态（2026-11-29）：曾被 [`2026-11-29-ai-first-roadmap.md`](2026-11-29-ai-first-roadmap.md) 取代队列权威；设计依据是 [`2026-11-29-ai-intervention-direction.md`](2026-11-29-ai-intervention-direction.md)。  
 > 产品行为与状态规则的权威仍是 `docs/PRODUCT_SPEC.md`、`docs/ACCEPTANCE.md`、`docs/IMPLEMENTATION_PLAN.md`；若本文与核心产品规则冲突，以核心产品规则为准。
 
 ## 0. 重排说明
@@ -41,7 +44,7 @@ Windows 本地"执行连续性守门员"：清醒时写好路线；失焦/被打
 - 搜索/输入不得触发非目标面板的全量重建（已修复，回归即阻断）。
 
 **波次纪律**：
-- 开工顺序以 `docs/plans/2026-11-29-ai-first-roadmap.md` 为准。轮到本文这些步骤时，仍按本文 §5 的 1→9 做，不在 Fluent 内部跳步。每完成一步运行 `dotnet test ExecutionContinuity.slnx --no-restore`，全绿才可提交。
+- **开工顺序以 `docs/plans/2026-12-12-electron-shell-migration-roadmap.md` 为准。** 本文 Fluent/WinUI 九步不再按原样执行；下文 §5 仅作历史验收原文与视觉意图来源。
 - 每步一个原子提交（提交信息见各任务）；回滚边界 = revert 最近一个原子提交。
 - 测试变红或警告增加时，先修复再前进，不得把失败留到后续波次。
 - 不改动任务范围外的脏工作区文件。
@@ -103,6 +106,5 @@ Windows 本地"执行连续性守门员"：清醒时写好路线；失焦/被打
 
 ## 7. 多机器协作约定
 
-- 任何机器/会话开工前先读 `docs/plans/2026-11-29-ai-first-roadmap.md`，只领取该队列中最早的未完成步骤。本文九步是其后段，不从本文第 1 步并行开工。
-- 完成一步后使用该任务指定的提交信息，便于在 git 历史中追溯任务编号。新队列步骤 7–15 沿用本文 §5 的提交信息。
-- 对方向本身的新想法不得直接实施：记录到 `docs/UI_FIX_BACKLOG.md` 或介入方向文档的开放问题，由用户拍板后修订 `docs/plans/2026-11-29-ai-first-roadmap.md`。
+- 任何机器/会话开工前先读 `docs/plans/2026-12-12-electron-shell-migration-roadmap.md`，只领取该队列中最早的未完成步骤。不要从本文第 1 步并行开工；本文九步已不再是待执行队列。
+- 对方向本身的新想法不得直接实施：记录到 `docs/UI_FIX_BACKLOG.md` 或介入方向文档的开放问题，由用户拍板后修订 `docs/plans/2026-12-12-electron-shell-migration-roadmap.md`。

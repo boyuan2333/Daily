@@ -47,8 +47,10 @@ Use the relevant sections of these documents as needed; this is not a reading ch
 - Technical choices and delivery scope: the confirmed decisions and relevant phase in `docs/IMPLEMENTATION_PLAN.md`, plus the assigned task's plan in `docs/plans/` if provided.
 - Windows UI verification: the applicable flows and isolated-fixture instructions in `docs/MANUAL_ACCEPTANCE.md`.
 - Earlier UI fixes or environment investigations: `docs/UI_FIX_BACKLOG.md` and `docs/TECHNICAL_SPIKE.md` are historical context. Recheck mutable status and environment facts when they matter to the task.
-- 当前统一推进方向与任务队列：`docs/plans/2026-11-29-ai-first-roadmap.md`（按该队列顺序推进）。设计依据是 `docs/plans/2026-11-29-ai-intervention-direction.md`。`docs/plans/2026-11-23-fluent-redesign-roadmap.md` 保留；其中的 Fluent 九步已并入新队列后段，不再单独作为队列权威。
+- 当前统一推进方向与任务队列：`docs/plans/2026-12-12-electron-shell-migration-roadmap.md`（按该队列十步推进）。设计依据是 `docs/plans/2026-11-29-ai-intervention-direction.md`。`docs/plans/2026-11-29-ai-first-roadmap.md` 与 `docs/plans/2026-11-23-fluent-redesign-roadmap.md` 保留并标明 superseded，不再作为队列权威；已完成的 C# AI 地基步骤 1–5 作为 TypeScript 移植的行为规格保留。
 - 用户已决定（2026-12-11）：AI 为默认关闭的事件驱动可选场务层；关闭或不可达时应用必须完整可用；AI 不得完成、勾选、归档或改写执行状态；引导模式不显示鬼影，建议只在规划模式。规范正文与介入方向 §11 工程约定已套用/批准。
+- 用户已决定（2026-12-12）：桌面壳换到 Electron；PR #5（WinUI 鬼影）不合入，行为验收转入新队列。
+- 用户已决定（2026-12-13）：先自用后公开；桌面 + 移动共享 web 技术代码库；领域 / 会话 / 存储 / 呈现用 TypeScript 全量重写（废除「保留 C# + .NET 桥」）；可全新 schema、不迁移测试库；云端 AI + keychain 存 key；日常完成看引导接续、规划拆分重排、真实鬼影与观感；体积暂忽略；签名 / 安装包 / 更新属未来阶段。
 
 ## Completion & Permissions
 

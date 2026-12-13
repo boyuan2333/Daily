@@ -10,6 +10,9 @@ export * from "./domain/intervention-provider.js";
 export * from "./persistence/state-store.js";
 export * from "./persistence/memory-state-store.js";
 export * from "./persistence/fail-save-state-store.js";
+export * from "./persistence/state-document.js";
+export * from "./persistence/sqlite-file-backend.js";
+export * from "./persistence/sqlite-state-store.js";
 
 export * from "./session/execution-session.js";
 

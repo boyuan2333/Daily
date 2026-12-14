@@ -8,4 +8,5 @@ docs.zip
 node_modules/
 **/node_modules/
 packages/core/dist/
+apps/desktop/dist/
 *.tsbuildinfo

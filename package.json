@@ -1,0 +1,15 @@
+{
+  "name": "daily",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Daily monorepo (TypeScript core + Electron desktop)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm run test -w @daily/core && npm run test -w @daily/desktop",
+    "typecheck": "npm run typecheck -w @daily/core && npm run typecheck -w @daily/desktop",
+    "build": "npm run build -w @daily/core && npm run build -w @daily/desktop"
+  }
+}

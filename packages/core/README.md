@@ -16,16 +16,16 @@ Daily 跨端共享 TypeScript 核心包（路线图 §10 步骤 1–2）。
 | 运行时 | Node.js 22+ | Linux 云端可直接跑；与后续 Electron / Capacitor 共用 TS |
 | 语言 | TypeScript（strict） | 路线图要求全量 TS 重写 |
 | 测试 | Vitest | 原生 ESM、速度快、与 NodeNext 模块解析兼容 |
-| 包布局 | `packages/core` | 单包起步，后续 Electron / 移动壳可 workspace 依赖 |
+| 包布局 | `packages/core`（npm workspaces） | 与 `apps/desktop` 共用仓库根 `package.json` workspaces |
 | **本地存储** | **SQLite via sql.js** | 单一实现可在 Linux CI、Electron、移动 WebView 跑；与关系型规格接近；`SqliteFileBackend` 可换 Node 文件或移动文件系统；**全新 schema，不迁移旧 C# SQLite** |
 
 ## 命令
 
 ```bash
-cd packages/core
+# 仓库根目录（推荐）
 npm install
-npm run typecheck
-npm test
+npm run typecheck -w @daily/core
+npm run test -w @daily/core
 ```
 
 ## 测试映射

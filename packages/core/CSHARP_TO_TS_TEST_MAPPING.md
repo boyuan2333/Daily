@@ -1,4 +1,4 @@
-# C# → TS 测试映射（步骤 1）
+# C# → TS 测试映射（步骤 1–2）
 
 | C# 项目 | C# 文件 | C# 用例 | TS 对应 / 未移植原因 |
 | --- | --- | --- | --- |
@@ -69,19 +69,19 @@
 | Domain | `TaskFlowTests.cs` | `Adding_an_edited_flow_never_rewrites_an_existing_instance` | `packages/core/tests/**/TaskFlowTests.test.ts` :: `Adding_an_edited_flow_never_rewrites_an_existing_instance` |
 | Domain | `TaskFlowTests.cs` | `Creating_a_flow_from_a_route_copies_its_steps_without_activating_anything` | `packages/core/tests/**/TaskFlowTests.test.ts` :: `Creating_a_flow_from_a_route_copies_its_steps_without_activating_anything` |
 | Domain | `TaskFlowTests.cs` | `A_task_flow_requires_a_title_and_at_least_one_step` | `packages/core/tests/**/TaskFlowTests.test.ts` :: `A_task_flow_requires_a_title_and_at_least_one_step` |
-| Persistence | `BehavioralEventPersistenceTests.cs` | `Behavioral_events_and_suggestions_survive_store_recreation` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `BehavioralEventPersistenceTests.cs` | `Failed_save_does_not_persist_behavioral_event` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `BehavioralEventPersistenceTests.cs` | `Legacy_payload_without_behavioral_fields_loads` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `HistoryPersistenceTests.cs` | `History_survives_store_recreation` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `HistoryPersistenceTests.cs` | `A_payload_written_before_history_existed_still_loads_without_events` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `ProjectPersistenceTests.cs` | `Projects_and_route_ownership_survive_store_recreation` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `ProjectPersistenceTests.cs` | `A_payload_written_before_projects_existed_still_loads_as_unassigned` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `SqliteStateStoreTests.cs` | `Restart_after_final_step_completion_keeps_other_routes_inactive` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `SqliteStateStoreTests.cs` | `Restart_after_route_switch_recovers_only_the_new_active_route` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `SqliteStateStoreTests.cs` | `Restart_recovery_uses_the_latest_valid_snapshot_of_the_active_route` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `SqliteStateStoreTests.cs` | `Saved_capture_and_pause_anchor_survive_store_recreation` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `SqliteStateStoreTests.cs` | `Failed_write_does_not_replace_the_previous_durable_state` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
-| Persistence | `SqliteStateStoreTests.cs` | `Restored_archived_route_and_capture_survive_store_recreation_without_changing_execution_state` | **未移植**：步骤 2：真实本地存储 / SQLite 实现细节；本步仅 MemoryStateStore |
+| Persistence | `BehavioralEventPersistenceTests.cs` | `Behavioral_events_and_suggestions_survive_store_recreation` | `packages/core/tests/**/BehavioralEventPersistenceTests.test.ts` :: `Behavioral_events_and_suggestions_survive_store_recreation` |
+| Persistence | `BehavioralEventPersistenceTests.cs` | `Failed_save_does_not_persist_behavioral_event` | `packages/core/tests/**/BehavioralEventPersistenceTests.test.ts` :: `Failed_save_does_not_persist_behavioral_event` |
+| Persistence | `BehavioralEventPersistenceTests.cs` | `Legacy_payload_without_behavioral_fields_loads` | `packages/core/tests/**/BehavioralEventPersistenceTests.test.ts` :: `Legacy_payload_without_behavioral_fields_loads`（步骤 2 额外剥离缺失字段以强化缺省行为） |
+| Persistence | `HistoryPersistenceTests.cs` | `History_survives_store_recreation` | `packages/core/tests/**/HistoryPersistenceTests.test.ts` :: `History_survives_store_recreation` |
+| Persistence | `HistoryPersistenceTests.cs` | `A_payload_written_before_history_existed_still_loads_without_events` | `packages/core/tests/**/HistoryPersistenceTests.test.ts` :: `A_payload_written_before_history_existed_still_loads_without_events` |
+| Persistence | `ProjectPersistenceTests.cs` | `Projects_and_route_ownership_survive_store_recreation` | `packages/core/tests/**/ProjectPersistenceTests.test.ts` :: `Projects_and_route_ownership_survive_store_recreation` |
+| Persistence | `ProjectPersistenceTests.cs` | `A_payload_written_before_projects_existed_still_loads_as_unassigned` | `packages/core/tests/**/ProjectPersistenceTests.test.ts` :: `A_payload_written_before_projects_existed_still_loads_as_unassigned` |
+| Persistence | `SqliteStateStoreTests.cs` | `Restart_after_final_step_completion_keeps_other_routes_inactive` | `packages/core/tests/**/SqliteStateStoreTests.test.ts` :: `Restart_after_final_step_completion_keeps_other_routes_inactive` |
+| Persistence | `SqliteStateStoreTests.cs` | `Restart_after_route_switch_recovers_only_the_new_active_route` | `packages/core/tests/**/SqliteStateStoreTests.test.ts` :: `Restart_after_route_switch_recovers_only_the_new_active_route` |
+| Persistence | `SqliteStateStoreTests.cs` | `Restart_recovery_uses_the_latest_valid_snapshot_of_the_active_route` | `packages/core/tests/**/SqliteStateStoreTests.test.ts` :: `Restart_recovery_uses_the_latest_valid_snapshot_of_the_active_route` |
+| Persistence | `SqliteStateStoreTests.cs` | `Saved_capture_and_pause_anchor_survive_store_recreation` | `packages/core/tests/**/SqliteStateStoreTests.test.ts` :: `Saved_capture_and_pause_anchor_survive_store_recreation` |
+| Persistence | `SqliteStateStoreTests.cs` | `Failed_write_does_not_replace_the_previous_durable_state` | `packages/core/tests/**/SqliteStateStoreTests.test.ts` :: `Failed_write_does_not_replace_the_previous_durable_state` |
+| Persistence | `SqliteStateStoreTests.cs` | `Restored_archived_route_and_capture_survive_store_recreation_without_changing_execution_state` | `packages/core/tests/**/SqliteStateStoreTests.test.ts` :: `Restored_archived_route_and_capture_survive_store_recreation_without_changing_execution_state` |
 | App | `ControlGeometryContractTests.cs` | `Every_shared_control_style_uses_32_px_height_and_8_px_control_radius` | **未移植**：读 XAML / MainWindow.xaml.cs 的 UI 契约测试，非 TS 核心行为 |
 | App | `ControlGeometryContractTests.cs` | `Selection_is_neutral_and_green_appears_only_for_primary_focus_and_input_focus` | **未移植**：读 XAML / MainWindow.xaml.cs 的 UI 契约测试，非 TS 核心行为 |
 | App | `ControlGeometryContractTests.cs` | `Header_mode_switch_is_a_grey_track_with_a_white_hairlined_thumb` | **未移植**：读 XAML / MainWindow.xaml.cs 的 UI 契约测试，非 TS 核心行为 |
@@ -190,7 +190,9 @@
 | App | `WindowPresentationTests.cs` | `Initial_size_rounds_half_scaled_pixels_away_from_zero` | `packages/core/tests/**/WindowPresentationTests.test.ts` :: `Initial_size_rounds_half_scaled_pixels_away_from_zero` |
 
 ## 汇总
-- 已移植：124
-- 明确未移植：62
+- 已移植：137（步骤 1 的 124 + 步骤 2 Persistence 13）
+- 步骤 2 额外验收（非 C# 一一对应）：`SqliteSessionIntegrationTests.test.ts`（重启文件恢复 / 失败不改内存 / UI 替身不可直写库）
+- 明确未移植：49（其余 App / XAML 契约等）
 - 疑似遗漏：0
+- **数据迁移**：全新 TS schema；**不迁移**旧 C# / Microsoft.Data.Sqlite 测试库
 

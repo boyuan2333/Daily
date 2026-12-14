@@ -1,7 +1,7 @@
 import { AppState } from "../domain/models.js";
 import type { StateStore } from "./state-store.js";
 
-/** Step-1 in-memory store. Durable SQLite (or equivalent) is roadmap step 2. */
+/** In-memory store for unit tests. Production hosts use SqliteStateStore. */
 export class MemoryStateStore implements StateStore {
   private state: AppState;
 

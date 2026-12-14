@@ -7,6 +7,9 @@ import {
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs/promises";
+import { SqliteStateStore } from "@daily/core";
+import { DesktopAppController } from "./desktop-app-controller.js";
+import { registerDesktopIpc } from "./register-ipc.js";
 import {
   dipToPhysicalPixels,
   MIN_PHYSICAL_HEIGHT,
@@ -20,6 +23,11 @@ const rendererIndex = path.join(__dirname, "../renderer/index.html");
 const argv = process.argv.slice(2);
 const verifyMinSize = argv.includes("--verify-min-size");
 const takeScreenshot = argv.includes("--screenshot");
+const screenshotStep4 = argv.includes("--screenshot-step4");
+const demoSeed = argv.includes("--demo-seed") || screenshotStep4;
+const initialModeArg = argv.find((item) => item.startsWith("--ui-mode="));
+const initialMode =
+  initialModeArg?.slice("--ui-mode=".length) === "planning" ? "planning" : "guide";
 
 // Must be set before ready. Cloud Linux agents commonly need these.
 if (process.platform === "linux") {
@@ -29,12 +37,21 @@ if (process.platform === "linux") {
 }
 
 let mainWindow: BrowserWindow | null = null;
+let controller: DesktopAppController | null = null;
 
 function resolveArtifactDir(): string {
   return (
     process.env.DAILY_DESKTOP_ARTIFACT_DIR?.trim() ||
     path.join(app.getPath("temp"), "daily-desktop-artifacts")
   );
+}
+
+function resolveDatabasePath(): string {
+  const fromEnv = process.env.DAILY_DATABASE_PATH?.trim();
+  if (fromEnv) {
+    return fromEnv;
+  }
+  return path.join(app.getPath("userData"), "daily-state.sqlite");
 }
 
 function resolveScaleFactor(display?: Display): number {
@@ -103,7 +120,6 @@ async function runMinSizeVerification(win: BrowserWindow): Promise<number> {
   const sizeBefore = win.getSize();
   const contentBefore = win.getContentSize();
 
-  // Attempt to shrink below the physical minimum (in DIP).
   const probeDipWidth = Math.max(1, expectedMinDip.width - 40);
   const probeDipHeight = Math.max(1, expectedMinDip.height - 40);
   win.setSize(probeDipWidth, probeDipHeight);
@@ -130,12 +146,6 @@ async function runMinSizeVerification(win: BrowserWindow): Promise<number> {
     verifiedAt: new Date().toISOString(),
     platform: process.platform,
     scaleFactor,
-    note: [
-      "Electron minWidth/minHeight are DIP.",
-      "Physical minimum is 480×320.",
-      "dip = ceil(physical / scaleFactor).",
-      "At scaleFactor=1, DIP equals physical pixels.",
-    ].join(" "),
     expectedMinDip,
     reportedMinimumSizeDip: { width: reportedMin[0], height: reportedMin[1] },
     sizeBeforeDip: { width: sizeBefore[0], height: sizeBefore[1] },
@@ -172,14 +182,16 @@ async function runMinSizeVerification(win: BrowserWindow): Promise<number> {
   return report.passed ? 0 : 1;
 }
 
-async function captureScreenshot(win: BrowserWindow): Promise<void> {
+async function captureNamedScreenshot(
+  win: BrowserWindow,
+  fileName: string,
+): Promise<void> {
   const artifactDir = resolveArtifactDir();
   await fs.mkdir(artifactDir, { recursive: true });
-  const pngPath = path.join(artifactDir, "electron-empty-window.png");
+  const pngPath = path.join(artifactDir, fileName);
   try {
     const image = await win.capturePage();
     const png = image.toPNG();
-    // Under some cloud /dev/shm setups capturePage returns an empty buffer.
     if (png.byteLength > 0) {
       await fs.writeFile(pngPath, png);
       // eslint-disable-next-line no-console
@@ -194,37 +206,59 @@ async function captureScreenshot(win: BrowserWindow): Promise<void> {
   }
 }
 
-app.whenReady().then(async () => {
-  mainWindow = createWindow();
-
+async function waitForWindowReady(win: BrowserWindow): Promise<void> {
   await Promise.all([
     new Promise<void>((resolve) => {
-      if (mainWindow?.isVisible()) {
+      if (win.isVisible()) {
         resolve();
         return;
       }
-      mainWindow?.once("ready-to-show", () => resolve());
+      win.once("ready-to-show", () => resolve());
     }),
     new Promise<void>((resolve) => {
-      if (!mainWindow) {
+      if (!win.webContents.isLoading()) {
         resolve();
         return;
       }
-      if (!mainWindow.webContents.isLoading()) {
-        resolve();
-        return;
-      }
-      mainWindow.webContents.once("did-finish-load", () => resolve());
+      win.webContents.once("did-finish-load", () => resolve());
     }),
   ]);
+  await new Promise((resolve) => setTimeout(resolve, 600));
+}
 
-  // Give the compositor a beat before capture / size probes.
-  await new Promise((resolve) => setTimeout(resolve, 500));
+app.whenReady().then(async () => {
+  const databasePath = resolveDatabasePath();
+  await fs.mkdir(path.dirname(databasePath), { recursive: true });
+  controller = new DesktopAppController(SqliteStateStore.forPath(databasePath));
+  await controller.load();
+  if (demoSeed) {
+    await controller.seedDemo();
+  }
+  if (initialMode === "planning") {
+    controller.setMode("planning");
+  }
+
+  registerDesktopIpc(controller, () => mainWindow);
+  mainWindow = createWindow();
+  await waitForWindowReady(mainWindow);
 
   let exitCode = 0;
   try {
-    if (takeScreenshot || verifyMinSize) {
-      await captureScreenshot(mainWindow);
+    if (screenshotStep4 && controller) {
+      controller.setMode("guide");
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await captureNamedScreenshot(mainWindow, "guide.png");
+
+      controller.setMode("planning");
+      if (controller.snapshot().planning.selectedRouteId) {
+        controller.selectRoute(controller.snapshot().planning.selectedRouteId!);
+      }
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await captureNamedScreenshot(mainWindow, "planning-route-detail.png");
+    } else if (takeScreenshot || verifyMinSize) {
+      await captureNamedScreenshot(mainWindow, "electron-window.png");
     }
     if (verifyMinSize) {
       exitCode = await runMinSizeVerification(mainWindow);
@@ -235,7 +269,7 @@ app.whenReady().then(async () => {
     exitCode = 1;
   }
 
-  if (verifyMinSize || takeScreenshot) {
+  if (verifyMinSize || takeScreenshot || screenshotStep4) {
     app.exit(exitCode);
     return;
   }

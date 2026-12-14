@@ -2,7 +2,7 @@
   "name": "@daily/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Daily Electron empty desktop shell (roadmap step 3)",
+  "description": "Daily Electron desktop shell (roadmap step 4: guide / planning / inbox / capture)",
   "type": "module",
   "main": "./dist/main/main.js",
   "scripts": {
@@ -10,9 +10,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tests.json --noEmit",
     "test": "vitest run",
     "start": "npm run build && electron ./dist/main/main.js",
-    "verify:min-size": "npm run build && electron ./dist/main/main.js --verify-min-size",
+    "start:demo": "npm run build && electron ./dist/main/main.js --demo-seed",
+    "verify:min-size": "npm run build && electron ./dist/main/main.js --verify-min-size --demo-seed",
     "verify:linux": "bash ./scripts/verify-linux.sh",
-    "screenshot": "npm run build && electron ./dist/main/main.js --screenshot"
+    "screenshot:step4": "npm run build && electron ./dist/main/main.js --screenshot-step4 --demo-seed"
   },
   "dependencies": {
     "@daily/core": "*"

@@ -8,33 +8,31 @@
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Daily</title>
-    <style>
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        background: #f4f4f1;
-        color: #3a3a38;
-        font-family: "Segoe UI", system-ui, sans-serif;
-      }
-      main {
-        box-sizing: border-box;
-        min-height: 100%;
-        display: grid;
-        place-items: center;
-        padding: 24px;
-      }
-      p {
-        margin: 0;
-        font-size: 18px;
-        letter-spacing: 0.02em;
-        color: #3a3a38;
-      }
-    </style>
+    <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <main>
-      <p>Daily — Electron empty window (step 3)</p>
+    <header id="topbar">
+      <span class="brand">Daily</span>
+      <button type="button" id="mode-guide" data-mode="guide">引导</button>
+      <button type="button" id="mode-planning" data-mode="planning">规划</button>
+      <button type="button" id="open-capture">捕捉</button>
+    </header>
+    <div id="status" aria-live="polite"></div>
+    <main id="main">
+      <section id="guide-view" aria-label="引导模式"></section>
+      <section id="planning-view" class="hidden" aria-label="规划模式"></section>
     </main>
+    <div id="capture-overlay" class="hidden" aria-label="捕捉">
+      <div class="sheet">
+        <h2>捕捉想法</h2>
+        <p class="hint">只写入收件箱，不改变当前执行状态。</p>
+        <textarea id="capture-text" rows="5" placeholder="写下现在想到的…"></textarea>
+        <div class="actions">
+          <button type="button" id="capture-cancel">取消</button>
+          <button type="button" class="primary" id="capture-submit">保存</button>
+        </div>
+      </div>
+    </div>
+    <script src="./app.js" type="module"></script>
   </body>
 </html>

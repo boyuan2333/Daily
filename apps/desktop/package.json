@@ -2,7 +2,7 @@
   "name": "@daily/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Daily Electron desktop shell (roadmap step 4: guide / planning / inbox / capture)",
+  "description": "Daily Electron desktop shell (roadmap step 5: planning AI ghosts on step-4 shell)",
   "type": "module",
   "main": "./dist/main/main.js",
   "scripts": {
@@ -11,9 +11,11 @@
     "test": "vitest run",
     "start": "npm run build && electron ./dist/main/main.js",
     "start:demo": "npm run build && electron ./dist/main/main.js --demo-seed",
+    "start:ghost-demo": "npm run build && electron ./dist/main/main.js --ghost-demo",
     "verify:min-size": "npm run build && electron ./dist/main/main.js --verify-min-size --demo-seed",
     "verify:linux": "bash ./scripts/verify-linux.sh",
-    "screenshot:step4": "npm run build && electron ./dist/main/main.js --screenshot-step4 --demo-seed"
+    "screenshot:step4": "npm run build && electron ./dist/main/main.js --screenshot-step4 --demo-seed",
+    "screenshot:step5": "npm run build && electron ./dist/main/main.js --screenshot-step5 --ghost-demo"
   },
   "dependencies": {
     "@daily/core": "*"

@@ -1,0 +1,284 @@
+:root {
+  color-scheme: light;
+  --bg: #f4f4f1;
+  --fg: #2f2f2c;
+  --muted: #6b6b66;
+  --line: #d8d8d2;
+  --panel: #ffffff;
+  --accent: #2f5d50;
+  --danger: #8a3b2d;
+  --warn: #7a5b12;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  font-size: 14px;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--fg);
+  padding: 6px 10px;
+  border-radius: 4px;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#topbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: #efefe9;
+}
+
+#topbar .brand {
+  font-weight: 600;
+  margin-right: 8px;
+}
+
+#status {
+  min-height: 1.4em;
+  padding: 6px 12px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+
+#status.error {
+  color: var(--danger);
+}
+
+#main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#guide-view,
+#planning-view {
+  padding: 16px;
+  overflow: auto;
+}
+
+.guide-card {
+  max-width: 640px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.guide-card h1 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.guide-meta {
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+
+.guide-action {
+  font-size: 22px;
+  line-height: 1.35;
+  margin: 12px 0;
+}
+
+.guide-field {
+  margin: 8px 0;
+}
+
+.guide-field label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.planning-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) 1fr;
+  gap: 12px;
+  min-height: 420px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px;
+  min-height: 0;
+}
+
+.panel h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.dest-tabs,
+.filter-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.route-section {
+  margin-bottom: 12px;
+}
+
+.route-section h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.list-button {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 6px;
+  padding: 8px;
+}
+
+.list-button .title {
+  font-weight: 600;
+}
+
+.list-button .sub {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.step-row {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+
+.step-row.current {
+  background: #f7faf8;
+}
+
+.step-row.done {
+  opacity: 0.55;
+}
+
+.step-tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.field-grid {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.field-grid label {
+  display: grid;
+  gap: 4px;
+}
+
+.field-grid input,
+.field-grid textarea,
+#capture-text {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 8px;
+  background: #fff;
+}
+
+#capture-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(40, 40, 36, 0.35);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+#capture-overlay .sheet {
+  width: min(480px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+#capture-overlay h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+#capture-overlay .hint {
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+#capture-overlay .actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+@media (max-width: 720px) {
+  .planning-layout {
+    grid-template-columns: 1fr;
+  }
+}

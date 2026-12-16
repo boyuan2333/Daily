@@ -1,0 +1,97 @@
+import type { GuidePresentation } from "@daily/core";
+import type { PlanningDestination } from "@daily/core";
+import type { InboxFilter } from "@daily/core";
+import type { Id } from "@daily/core";
+import type { ExecutionMode, RouteLifecycle } from "@daily/core";
+
+export type ShellMode = "guide" | "planning";
+
+export interface RouteListItemDto {
+  readonly id: Id;
+  readonly title: string;
+  readonly lifecycle: RouteLifecycle;
+  readonly nextAction: string;
+  readonly progressText: string;
+  readonly isPaused: boolean;
+  readonly isActive: boolean;
+  readonly pauseNote: string | null;
+}
+
+export interface RouteSectionDto {
+  readonly title: string;
+  readonly items: readonly RouteListItemDto[];
+}
+
+export interface StepDto {
+  readonly id: Id;
+  readonly position: number;
+  readonly action: string;
+  readonly completionStandard: string;
+  readonly doNotDo: string;
+  readonly fallbackAction: string | null;
+  readonly isCompleted: boolean;
+}
+
+export interface RouteDetailDto {
+  readonly id: Id;
+  readonly title: string;
+  readonly lifecycle: RouteLifecycle;
+  readonly steps: readonly StepDto[];
+  readonly currentStepId: Id | null;
+  readonly canActivate: boolean;
+  readonly canEdit: boolean;
+}
+
+export interface CaptureDto {
+  readonly id: Id;
+  readonly rawText: string;
+  readonly organizedText: string | null;
+  readonly displayText: string;
+  readonly capturedAt: string;
+  readonly isArchived: boolean;
+}
+
+export interface DesktopSnapshot {
+  readonly shell: "electron-guide-planning";
+  readonly step: 4;
+  readonly mode: ShellMode;
+  readonly statusMessage: string | null;
+  readonly statusIsError: boolean;
+  readonly captureOpen: boolean;
+  readonly guide: GuidePresentation;
+  readonly planning: {
+    readonly destination: PlanningDestination;
+    readonly selectedRouteId: Id | null;
+    readonly selectedCaptureId: Id | null;
+    readonly editing: boolean;
+    readonly routeSections: readonly RouteSectionDto[];
+    readonly routeDetail: RouteDetailDto | null;
+    readonly inboxFilter: InboxFilter;
+    readonly inbox: readonly CaptureDto[];
+  };
+  readonly execution: {
+    readonly activeRouteId: Id | null;
+    readonly currentStepId: Id | null;
+    readonly mode: ExecutionMode;
+  };
+}
+
+export interface StepDraftInput {
+  readonly id?: Id;
+  readonly action: string;
+  readonly completionStandard: string;
+  readonly doNotDo: string;
+  readonly fallbackAction?: string | null;
+  readonly isCompleted?: boolean;
+}
+
+export interface SaveRouteInput {
+  readonly routeId: Id;
+  readonly title: string;
+  readonly steps: readonly StepDraftInput[];
+}
+
+export interface CreateRouteInput {
+  readonly title: string;
+  readonly steps: readonly StepDraftInput[];
+}

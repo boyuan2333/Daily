@@ -1,14 +1,15 @@
 # @daily/desktop
 
-Electron 桌面壳（路线图步骤 4：引导 / 规划拆分重排 / 收件箱 / 捕捉）。
+Electron 桌面壳（路线图步骤 5：在步骤 4 壳上接规划侧 AI 鬼影）。
 
 ## 范围
 
 - 主进程持有 `ExecutionSession` + SQLite；渲染进程只经窄 IPC 调用控制器
-- 引导：单一当前动作；暂停写入返回锚点
-- 规划：路线详情可拆分、上移/下移重排；不破坏 `activeRouteId` / 当前步骤
-- 捕捉：只追加收件箱；不改执行状态
-- 本步不翻新视觉；不做鬼影 / AI（步骤 5+）
+- 引导：单一当前动作；**绝不**显示鬼影 / 待采纳建议
+- 规划：路线详情可拆分、重排；AI 开启时在路线详情显示唯一鬼影区域
+- AI 可选、默认关闭；关闭时即使有待采纳建议也无建议入口
+- 本步用测试数据注入待采纳建议（假/桩）；**不**接真实云端 API / keychain（步骤 6）
+- 本步不翻新视觉；不改 C# / WinUI；不合入 PR #5
 
 ## 命令
 
@@ -22,8 +23,11 @@ npm run typecheck
 # 启动（交互）
 npm run start -w @daily/desktop
 
-# Linux 云端验收：演示种子 + 引导/规划截图
-DAILY_DESKTOP_ARTIFACT_DIR=/tmp/daily-desktop-step4 \
+# 带注入鬼影演示数据
+npm run start:ghost-demo -w @daily/desktop
+
+# Linux 云端验收：鬼影种子 + 规划有鬼影 / 引导无鬼影截图
+DAILY_DESKTOP_ARTIFACT_DIR=/tmp/daily-desktop-step5 \
   npm run verify:linux -w @daily/desktop
 ```
 

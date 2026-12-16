@@ -47,4 +47,8 @@ export type DesktopCommand =
       }>;
     }
   | { type: "seedDemo" }
+  | { type: "seedGhostDemo" }
+  | { type: "setAiInterventionEnabled"; enabled: boolean }
+  | { type: "adoptPendingSuggestion"; suggestionId: string }
+  | { type: "strikePendingSuggestion"; suggestionId: string }
   | { type: "clearStatus" };

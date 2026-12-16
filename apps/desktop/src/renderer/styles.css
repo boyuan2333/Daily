@@ -277,6 +277,42 @@ button.selected {
   margin-top: 12px;
 }
 
+.ghost-region {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.ghost-region h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ghost-hint {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ghost-item {
+  padding: 8px 0;
+  opacity: 0.9;
+}
+
+.ghost-summary {
+  color: var(--muted);
+  line-height: 1.4;
+  margin-bottom: 6px;
+}
+
+.ghost-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 @media (max-width: 720px) {
   .planning-layout {
     grid-template-columns: 1fr;

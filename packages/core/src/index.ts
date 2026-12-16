@@ -22,6 +22,7 @@ export * from "./presentation/capture-presentation.js";
 export * from "./presentation/inbox-presentation.js";
 export * from "./presentation/route-list-presentation.js";
 export * from "./presentation/responsive-planning-presentation.js";
+export * from "./presentation/pending-suggestion-ghost-presentation.js";
 export * from "./presentation/task-board-presentation.js";
 export * from "./presentation/task-flow-presentation.js";
 export * from "./presentation/review-presentation.js";

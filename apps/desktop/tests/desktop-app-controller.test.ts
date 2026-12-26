@@ -307,6 +307,8 @@ describe("DesktopAppController step-5 ghosts (§6)", () => {
     expect(guideSlice).not.toContain("PendingSuggestionGhostRegion");
     expect(guideSlice).not.toContain("待采纳建议");
     expect(guideSlice).not.toContain("renderGhostRegion");
+    expect(guideSlice).not.toContain("ai-settings");
+    expect(guideSlice).not.toContain("ai-key-input");
     expect(guideSlice).toContain("Guide must never render ghost");
 
     expect(appJs).toContain('id="PendingSuggestionGhostRegion"');

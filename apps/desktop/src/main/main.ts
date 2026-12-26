@@ -8,7 +8,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs/promises";
 import { SqliteStateStore } from "@daily/core";
+import { loadAiProviderConfig, saveAiProviderConfig } from "./ai-provider-config.js";
 import { DesktopAppController } from "./desktop-app-controller.js";
+import { createElectronSafeStorageSecretStore } from "./electron-secret-store.js";
 import { registerDesktopIpc } from "./register-ipc.js";
 import {
   dipToPhysicalPixels,
@@ -25,8 +27,9 @@ const verifyMinSize = argv.includes("--verify-min-size");
 const takeScreenshot = argv.includes("--screenshot");
 const screenshotStep4 = argv.includes("--screenshot-step4");
 const screenshotStep5 = argv.includes("--screenshot-step5");
+const screenshotStep6 = argv.includes("--screenshot-step6");
 const demoSeed =
-  argv.includes("--demo-seed") || screenshotStep4 || screenshotStep5;
+  argv.includes("--demo-seed") || screenshotStep4 || screenshotStep5 || screenshotStep6;
 const ghostDemoSeed = argv.includes("--ghost-demo") || screenshotStep5;
 const initialModeArg = argv.find((item) => item.startsWith("--ui-mode="));
 const initialMode =
@@ -37,6 +40,7 @@ if (process.platform === "linux") {
   app.commandLine.appendSwitch("no-sandbox");
   app.commandLine.appendSwitch("disable-gpu");
   app.commandLine.appendSwitch("disable-dev-shm-usage");
+  app.commandLine.appendSwitch("password-store", "gnome-libsecret");
 }
 
 let mainWindow: BrowserWindow | null = null;
@@ -74,7 +78,7 @@ function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: Math.max(960, min.width),
     // Taller default so planning ghost region stays in-frame for step-5 screenshots.
-    height: Math.max(screenshotStep5 ? 900 : 680, min.height),
+    height: Math.max(screenshotStep5 || screenshotStep6 ? 960 : 680, min.height),
     minWidth: min.width,
     minHeight: min.height,
     show: false,
@@ -233,15 +237,36 @@ async function waitForWindowReady(win: BrowserWindow): Promise<void> {
 app.whenReady().then(async () => {
   const databasePath = resolveDatabasePath();
   await fs.mkdir(path.dirname(databasePath), { recursive: true });
-  controller = new DesktopAppController(SqliteStateStore.forPath(databasePath));
+  const userDataDir = app.getPath("userData");
+  await fs.mkdir(userDataDir, { recursive: true });
+  const aiConfig = await loadAiProviderConfig(userDataDir);
+  controller = new DesktopAppController(SqliteStateStore.forPath(databasePath), {
+    secrets: createElectronSafeStorageSecretStore(userDataDir),
+    config: aiConfig,
+    persistConfig: (config) => saveAiProviderConfig(userDataDir, config),
+  });
   await controller.load();
   if (ghostDemoSeed) {
     await controller.seedGhostDemo();
   } else if (demoSeed) {
     await controller.seedDemo();
   }
+  if (screenshotStep6) {
+    const isolatedKey = process.env.DAILY_AI_SCREENSHOT_KEY?.trim() || "linux-screenshot-isolated-key";
+    const saved = await controller.saveApiKey(isolatedKey);
+    if (saved.statusIsError || !saved.apiKeyConfigured) {
+      // eslint-disable-next-line no-console
+      console.error("screenshot-step6: failed to save API key into safeStorage", saved.statusMessage);
+      app.exit(1);
+      return;
+    }
+    await controller.saveAiProviderConfig(aiConfig.endpoint, aiConfig.model);
+    await controller.setAiInterventionEnabled(true);
+    controller.openAiSettings();
+  }
   if (initialMode === "planning") {
     controller.setMode("planning");
+    await controller.preparePlanningSuggestions();
   }
 
   registerDesktopIpc(controller, () => mainWindow);
@@ -250,7 +275,28 @@ app.whenReady().then(async () => {
 
   let exitCode = 0;
   try {
-    if (screenshotStep5 && controller) {
+    if (screenshotStep6 && controller) {
+      controller.openAiSettings();
+      controller.setMode("planning");
+      if (controller.snapshot().planning.selectedRouteId) {
+        controller.selectRoute(controller.snapshot().planning.selectedRouteId!);
+      }
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await captureNamedScreenshot(mainWindow, "key-settings.png");
+
+      controller.closeAiSettings();
+      await controller.preparePlanningSuggestions();
+      controller.setMode("planning");
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await captureNamedScreenshot(mainWindow, "planning-with-ghosts.png");
+
+      controller.setMode("guide");
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await captureNamedScreenshot(mainWindow, "guide-no-ghosts.png");
+    } else if (screenshotStep5 && controller) {
       // Planning with AI on + injected pending ghosts
       controller.setMode("planning");
       if (controller.snapshot().planning.selectedRouteId) {
@@ -290,7 +336,7 @@ app.whenReady().then(async () => {
     exitCode = 1;
   }
 
-  if (verifyMinSize || takeScreenshot || screenshotStep4 || screenshotStep5) {
+  if (verifyMinSize || takeScreenshot || screenshotStep4 || screenshotStep5 || screenshotStep6) {
     app.exit(exitCode);
     return;
   }

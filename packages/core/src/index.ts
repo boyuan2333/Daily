@@ -6,6 +6,7 @@ export * from "./domain/behavioral-telemetry.js";
 export * from "./domain/intervention-actions.js";
 export * from "./domain/intervention-routing.js";
 export * from "./domain/intervention-provider.js";
+export * from "./domain/intervention-request.js";
 
 export * from "./persistence/state-store.js";
 export * from "./persistence/memory-state-store.js";

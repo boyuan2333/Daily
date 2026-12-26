@@ -1,14 +1,19 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   GuideScreen,
   MemoryStateStore,
+  PendingSuggestionKind,
+  PendingSuggestionStatus,
   PlanningDestination,
   SqliteStateStore,
 } from "@daily/core";
 import { DesktopAppController } from "../src/main/desktop-app-controller.js";
+
+const desktopRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const tempDirs: string[] = [];
 
@@ -190,5 +195,134 @@ describe("DesktopAppController step-4 wiring", () => {
     expect(
       Object.getOwnPropertyNames(controller).filter((name) => name.toLowerCase().includes("store")),
     ).toEqual([]);
+  });
+});
+
+describe("DesktopAppController step-5 ghosts (§6)", () => {
+  it("ai_off_hides_ghost_even_when_pending_suggestions_exist", async () => {
+    const controller = memoryController();
+    await controller.load();
+    await controller.seedGhostDemo();
+    expect(controller.snapshot().aiInterventionEnabled).toBe(true);
+    expect(controller.snapshot().planning.routeDetail?.ghost.isVisible).toBe(true);
+
+    await controller.setAiInterventionEnabled(false);
+    const snap = controller.snapshot();
+    expect(snap.aiInterventionEnabled).toBe(false);
+    expect(snap.planning.routeDetail?.ghost.isVisible).toBe(false);
+    expect(snap.planning.routeDetail?.ghost.items).toHaveLength(0);
+    expect(
+      controller.session.state.pendingSuggestions.some(
+        (s) => s.status === PendingSuggestionStatus.Pending,
+      ),
+    ).toBe(true);
+  });
+
+  it("ghosts_only_on_planning_route_detail_never_on_guide_snapshot_shape", async () => {
+    const controller = memoryController();
+    await controller.load();
+    await controller.seedGhostDemo();
+
+    const planning = controller.setMode("planning");
+    expect(planning.mode).toBe("planning");
+    expect(planning.planning.routeDetail?.ghost.isVisible).toBe(true);
+    expect(planning.planning.routeDetail?.ghost.items.length).toBeGreaterThan(0);
+
+    const guide = controller.setMode("guide");
+    expect(guide.mode).toBe("guide");
+    expect(guide.guide.screen).toBe(GuideScreen.CurrentAction);
+    // Guide DTO has no ghost field; only one executable current action remains.
+    expect("ghost" in guide.guide).toBe(false);
+    expect(guide.guide.action).toBe("打开笔记应用");
+  });
+
+  it("adopt_micro_split_inserts_all_candidates_without_changing_current_step", async () => {
+    const controller = memoryController();
+    await controller.load();
+    await controller.seedGhostDemo();
+    const before = controller.snapshot();
+    const routeId = before.execution.activeRouteId!;
+    const currentStepId = before.execution.currentStepId!;
+    const stepCountBefore = controller.session.state.route(routeId).steps.length;
+    const micro = controller.session.state.pendingSuggestions.find(
+      (s) =>
+        s.kind === PendingSuggestionKind.MicroSplit &&
+        s.status === PendingSuggestionStatus.Pending,
+    )!;
+
+    const after = await controller.adoptPendingSuggestion(micro.id);
+    expect(after.statusIsError).toBe(false);
+    expect(after.execution.activeRouteId).toBe(routeId);
+    expect(after.execution.currentStepId).toBe(currentStepId);
+    expect(controller.session.state.route(routeId).steps).toHaveLength(stepCountBefore + 2);
+    const actions = controller.session.state.route(routeId).steps.map((s) => s.action);
+    expect(actions).toContain("先打开笔记窗口");
+    expect(actions).toContain("写下标题一行");
+    expect(
+      controller.session.state.route(routeId).steps.find((s) => s.action === "先打开笔记窗口")!
+        .isCompleted,
+    ).toBe(false);
+    expect(micro.id);
+    expect(
+      controller.session.state.pendingSuggestions.find((s) => s.id === micro.id)!.status,
+    ).toBe(PendingSuggestionStatus.Adopted);
+  });
+
+  it("unblock_cannot_be_adopted_but_can_be_struck_without_changing_execution", async () => {
+    const controller = memoryController();
+    await controller.load();
+    await controller.seedGhostDemo();
+    const before = controller.snapshot().execution;
+    const unblock = controller.session.state.pendingSuggestions.find(
+      (s) =>
+        s.kind === PendingSuggestionKind.Unblock &&
+        s.status === PendingSuggestionStatus.Pending,
+    )!;
+
+    const adoptAttempt = await controller.adoptPendingSuggestion(unblock.id);
+    expect(adoptAttempt.statusIsError).toBe(true);
+    expect(controller.snapshot().execution).toEqual(before);
+
+    const struck = await controller.strikePendingSuggestion(unblock.id);
+    expect(struck.statusIsError).toBe(false);
+    expect(struck.execution).toEqual(before);
+    expect(
+      controller.session.state.pendingSuggestions.find((s) => s.id === unblock.id)!.status,
+    ).toBe(PendingSuggestionStatus.Struck);
+
+    const completed = await controller.completeCurrentStep(
+      new Date("2026-12-16T09:00:00.000Z"),
+    );
+    expect(completed.statusIsError).toBe(false);
+    expect(completed.guide.action).toBe("写下今日第一句");
+  });
+
+  it("renderer_hosts_single_ghost_region_only_in_planning_path", () => {
+    const appJs = readFileSync(join(desktopRoot, "src/renderer/app.js"), "utf8");
+    const guideFnStart = appJs.indexOf("function renderGuide");
+    const planningFnStart = appJs.indexOf("function renderPlanning");
+    expect(guideFnStart).toBeGreaterThanOrEqual(0);
+    expect(planningFnStart).toBeGreaterThan(guideFnStart);
+    const guideSlice = appJs.slice(guideFnStart, planningFnStart);
+    expect(guideSlice).not.toContain("PendingSuggestionGhostRegion");
+    expect(guideSlice).not.toContain("待采纳建议");
+    expect(guideSlice).not.toContain("renderGhostRegion");
+    expect(guideSlice).toContain("Guide must never render ghost");
+
+    expect(appJs).toContain('id="PendingSuggestionGhostRegion"');
+    expect(appJs).toContain("function renderGhostRegion");
+    expect(appJs).toContain("adoptPendingSuggestion");
+    expect(appJs).toContain("strikePendingSuggestion");
+    expect(appJs).not.toContain("ContentDialog");
+    expect(appJs).not.toContain("confirm(");
+    expect(appJs).not.toContain("alert(");
+  });
+
+  it("default_ai_is_off_until_explicitly_enabled", async () => {
+    const controller = memoryController();
+    await controller.load();
+    await controller.seedDemo();
+    expect(controller.snapshot().aiInterventionEnabled).toBe(false);
+    expect(controller.snapshot().planning.routeDetail?.ghost.isVisible).toBe(false);
   });
 });

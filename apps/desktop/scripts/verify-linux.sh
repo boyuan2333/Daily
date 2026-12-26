@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Linux cloud acceptance for roadmap step 4:
-# start Electron under Xvfb, seed demo, screenshot guide + planning detail.
+# Linux cloud acceptance for roadmap step 5:
+# start Electron under Xvfb, seed ghost demo, screenshot planning-with-ghosts + guide-no-ghosts.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
-ARTIFACT_DIR="${DAILY_DESKTOP_ARTIFACT_DIR:-/tmp/daily-desktop-step4}"
+ARTIFACT_DIR="${DAILY_DESKTOP_ARTIFACT_DIR:-/tmp/daily-desktop-step5}"
 DISPLAY_NUM="${DAILY_XVFB_DISPLAY:-99}"
 DISPLAY=":${DISPLAY_NUM}"
 export DISPLAY
@@ -55,7 +55,6 @@ x11_capture() {
     return
   fi
   if command -v scrot >/dev/null 2>&1; then
-    # scrot cannot target a window id portably; grab the display.
     scrot "$out"
     return
   fi
@@ -69,43 +68,21 @@ x11_capture() {
 }
 
 # 1) Prefer Electron capturePage for both modes in one process
-npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --screenshot-step4 --demo-seed \
-  >"$ARTIFACT_DIR/screenshot-step4.log" 2>&1
+npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --screenshot-step5 --ghost-demo \
+  >"$ARTIFACT_DIR/screenshot-step5.log" 2>&1
 
-GUIDE_OK=0
 PLAN_OK=0
-if [[ -s "$ARTIFACT_DIR/guide.png" ]]; then GUIDE_OK=1; fi
-if [[ -s "$ARTIFACT_DIR/planning-route-detail.png" ]]; then PLAN_OK=1; fi
+GUIDE_OK=0
+if [[ -s "$ARTIFACT_DIR/planning-with-ghosts.png" ]]; then PLAN_OK=1; fi
+if [[ -s "$ARTIFACT_DIR/guide-no-ghosts.png" ]]; then GUIDE_OK=1; fi
 
 # 2) If capturePage failed (empty), fall back to X11 grab with long-lived windows
-if [[ "$GUIDE_OK" -eq 0 || "$PLAN_OK" -eq 0 ]]; then
+if [[ "$PLAN_OK" -eq 0 || "$GUIDE_OK" -eq 0 ]]; then
   echo "capturePage incomplete; falling back to X11 grab" >&2
   rm -f "$DB_PATH"
 
-  if [[ "$GUIDE_OK" -eq 0 ]]; then
-    npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --demo-seed --ui-mode=guide \
-      >"$ARTIFACT_DIR/electron-guide.log" 2>&1 &
-    ELEC_PID=$!
-    WID=""
-    for _ in $(seq 1 60); do
-      WID="$(xdotool search --name '^Daily$' 2>/dev/null | head -1 || true)"
-      if [[ -n "$WID" ]]; then break; fi
-      sleep 0.2
-    done
-    if [[ -z "$WID" ]]; then
-      echo "failed to find Daily window (guide)" >&2
-      cat "$ARTIFACT_DIR/electron-guide.log" >&2 || true
-      exit 1
-    fi
-    sleep 1.0
-    x11_capture "$WID" "$ARTIFACT_DIR/guide.png"
-    pkill -f 'electron .*dist/main/main.js' 2>/dev/null || true
-    wait "$ELEC_PID" 2>/dev/null || true
-    sleep 0.4
-  fi
-
   if [[ "$PLAN_OK" -eq 0 ]]; then
-    npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --demo-seed --ui-mode=planning \
+    npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --ghost-demo --ui-mode=planning \
       >"$ARTIFACT_DIR/electron-planning.log" 2>&1 &
     ELEC_PID=$!
     WID=""
@@ -120,7 +97,29 @@ if [[ "$GUIDE_OK" -eq 0 || "$PLAN_OK" -eq 0 ]]; then
       exit 1
     fi
     sleep 1.0
-    x11_capture "$WID" "$ARTIFACT_DIR/planning-route-detail.png"
+    x11_capture "$WID" "$ARTIFACT_DIR/planning-with-ghosts.png"
+    pkill -f 'electron .*dist/main/main.js' 2>/dev/null || true
+    wait "$ELEC_PID" 2>/dev/null || true
+    sleep 0.4
+  fi
+
+  if [[ "$GUIDE_OK" -eq 0 ]]; then
+    npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --ghost-demo --ui-mode=guide \
+      >"$ARTIFACT_DIR/electron-guide.log" 2>&1 &
+    ELEC_PID=$!
+    WID=""
+    for _ in $(seq 1 60); do
+      WID="$(xdotool search --name '^Daily$' 2>/dev/null | head -1 || true)"
+      if [[ -n "$WID" ]]; then break; fi
+      sleep 0.2
+    done
+    if [[ -z "$WID" ]]; then
+      echo "failed to find Daily window (guide)" >&2
+      cat "$ARTIFACT_DIR/electron-guide.log" >&2 || true
+      exit 1
+    fi
+    sleep 1.0
+    x11_capture "$WID" "$ARTIFACT_DIR/guide-no-ghosts.png"
     pkill -f 'electron .*dist/main/main.js' 2>/dev/null || true
     wait "$ELEC_PID" 2>/dev/null || true
   fi
@@ -130,7 +129,7 @@ python3 - <<'PY' "$ARTIFACT_DIR"
 from pathlib import Path
 import sys
 artifact = Path(sys.argv[1])
-for name in ("guide.png", "planning-route-detail.png"):
+for name in ("planning-with-ghosts.png", "guide-no-ghosts.png"):
     path = artifact / name
     if not path.exists() or path.stat().st_size == 0:
         raise SystemExit(f"screenshot missing/empty: {name}")

@@ -2,7 +2,12 @@ import type { GuidePresentation } from "@daily/core";
 import type { PlanningDestination } from "@daily/core";
 import type { InboxFilter } from "@daily/core";
 import type { Id } from "@daily/core";
-import type { ExecutionMode, RouteLifecycle } from "@daily/core";
+import type {
+  ExecutionMode,
+  PendingSuggestionGhostSurface,
+  PendingSuggestionKind,
+  RouteLifecycle,
+} from "@daily/core";
 
 export type ShellMode = "guide" | "planning";
 
@@ -32,6 +37,18 @@ export interface StepDto {
   readonly isCompleted: boolean;
 }
 
+export interface GhostItemDto {
+  readonly suggestionId: Id;
+  readonly kind: PendingSuggestionKind;
+  readonly summary: string;
+  readonly canAdopt: boolean;
+}
+
+export interface GhostSurfaceDto {
+  readonly isVisible: boolean;
+  readonly items: readonly GhostItemDto[];
+}
+
 export interface RouteDetailDto {
   readonly id: Id;
   readonly title: string;
@@ -40,6 +57,8 @@ export interface RouteDetailDto {
   readonly currentStepId: Id | null;
   readonly canActivate: boolean;
   readonly canEdit: boolean;
+  /** Planning-only; never present on guide. Hidden when AI off. */
+  readonly ghost: GhostSurfaceDto;
 }
 
 export interface CaptureDto {
@@ -53,11 +72,12 @@ export interface CaptureDto {
 
 export interface DesktopSnapshot {
   readonly shell: "electron-guide-planning";
-  readonly step: 4;
+  readonly step: 5;
   readonly mode: ShellMode;
   readonly statusMessage: string | null;
   readonly statusIsError: boolean;
   readonly captureOpen: boolean;
+  readonly aiInterventionEnabled: boolean;
   readonly guide: GuidePresentation;
   readonly planning: {
     readonly destination: PlanningDestination;
@@ -73,6 +93,20 @@ export interface DesktopSnapshot {
     readonly activeRouteId: Id | null;
     readonly currentStepId: Id | null;
     readonly mode: ExecutionMode;
+  };
+}
+
+export function toGhostSurfaceDto(
+  surface: PendingSuggestionGhostSurface,
+): GhostSurfaceDto {
+  return {
+    isVisible: surface.isVisible,
+    items: surface.items.map((item) => ({
+      suggestionId: item.suggestionId,
+      kind: item.kind,
+      summary: item.summary,
+      canAdopt: item.canAdopt,
+    })),
   };
 }
 

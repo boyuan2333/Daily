@@ -117,6 +117,7 @@ function renderGuide(snap) {
     actions.push(`<button type="button" data-action="open-capture">捕捉</button>`);
   }
 
+  // Guide must never render ghost / pending-suggestion UI (§6.3).
   els.guideView.innerHTML = `
     <div class="guide-card" data-testid="guide-current">
       <h1>${escapeHtml(heading)}</h1>
@@ -140,13 +141,17 @@ function renderPlanning(snap) {
   const detailHtml =
     p.destination === "Inbox"
       ? renderInboxDetail(p)
-      : renderRouteDetail(p);
+      : renderRouteDetail(p, snap);
 
+  const aiOn = !!snap.aiInterventionEnabled;
   els.planningView.innerHTML = `
     <div class="dest-tabs">
       <button type="button" data-action="dest-routes" class="${p.destination === "Routes" ? "selected" : ""}">路线</button>
       <button type="button" data-action="dest-inbox" class="${p.destination === "Inbox" ? "selected" : ""}">收件箱</button>
       <button type="button" data-action="create-route">新建路线</button>
+      <button type="button" data-action="toggle-ai" data-testid="ai-toggle" class="${aiOn ? "selected" : ""}" title="AI 场务默认关闭；关闭时不显示建议入口">
+        AI 场务：${aiOn ? "开" : "关"}
+      </button>
     </div>
     <div class="planning-layout">
       <aside class="panel" data-testid="planning-list">${listHtml}</aside>
@@ -212,7 +217,11 @@ function renderInboxDetail(p) {
     <div class="guide-field"><label>整理后</label><div>${escapeHtml(capture.organizedText ?? "（尚未整理）")}</div></div>`;
 }
 
-function renderRouteDetail(p) {
+/**
+ * @param {DesktopSnapshot["planning"]} p
+ * @param {DesktopSnapshot} snap
+ */
+function renderRouteDetail(p, snap) {
   const detail = p.routeDetail;
   if (!detail) {
     return `<h2>路线详情</h2><p>选择一条路线查看步骤。</p>`;
@@ -249,7 +258,8 @@ function renderRouteDetail(p) {
       <div class="guide-actions">
         <button type="button" class="primary" data-action="save-route" data-id="${escapeHtml(detail.id)}">保存</button>
         <button type="button" data-action="cancel-edit">取消</button>
-      </div>`;
+      </div>
+      ${renderGhostRegion(detail, snap)}`;
   }
 
   const steps = detail.steps
@@ -274,6 +284,42 @@ function renderRouteDetail(p) {
     <div class="guide-actions">
       ${detail.canActivate ? `<button type="button" class="primary" data-action="activate">激活并引导</button>` : ""}
       <button type="button" data-action="begin-edit">编辑 / 拆分 / 重排</button>
+    </div>
+    ${renderGhostRegion(detail, snap)}`;
+}
+
+/**
+ * Single ghost region on planning route detail (§6.10).
+ * Hidden when AI is off even if pending suggestions exist (§6.1).
+ * @param {NonNullable<DesktopSnapshot["planning"]["routeDetail"]>} detail
+ * @param {DesktopSnapshot} snap
+ */
+function renderGhostRegion(detail, snap) {
+  if (!snap.aiInterventionEnabled || !detail.ghost?.isVisible) {
+    return "";
+  }
+
+  const items = detail.ghost.items
+    .map((item) => {
+      const adopt = item.canAdopt
+        ? `<button type="button" class="primary" data-action="adopt-suggestion" data-id="${escapeHtml(item.suggestionId)}">采纳</button>`
+        : "";
+      return `
+        <div class="ghost-item" data-testid="ghost-item" data-kind="${escapeHtml(item.kind)}">
+          <div class="ghost-summary">${escapeHtml(item.summary)}</div>
+          <div class="ghost-actions">
+            ${adopt}
+            <button type="button" data-action="strike-suggestion" data-id="${escapeHtml(item.suggestionId)}">划掉</button>
+          </div>
+        </div>`;
+    })
+    .join("");
+
+  return `
+    <div id="PendingSuggestionGhostRegion" data-testid="ghost-region" class="ghost-region">
+      <h3>待采纳建议</h3>
+      <p class="ghost-hint">建议不是已保存步骤；忽略即保持待采纳。</p>
+      ${items}
     </div>`;
 }
 
@@ -409,6 +455,18 @@ document.body.addEventListener("click", async (event) => {
           },
         ],
       });
+      break;
+    case "toggle-ai":
+      await invoke({
+        type: "setAiInterventionEnabled",
+        enabled: !snapshot?.aiInterventionEnabled,
+      });
+      break;
+    case "adopt-suggestion":
+      await invoke({ type: "adoptPendingSuggestion", suggestionId: id });
+      break;
+    case "strike-suggestion":
+      await invoke({ type: "strikePendingSuggestion", suggestionId: id });
       break;
     default:
       break;

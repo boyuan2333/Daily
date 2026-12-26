@@ -7,6 +7,9 @@ import {
   InboxFilter,
   InboxPresentation,
   newId,
+  PendingSuggestionGhostPresentation,
+  PendingSuggestionKind,
+  PendingSuggestionStatus,
   PlanningDestination,
   RouteLifecycle,
   RouteListPresentation,
@@ -25,9 +28,10 @@ import type {
   ShellMode,
   StepDraftInput,
 } from "./desktop-snapshot.js";
+import { toGhostSurfaceDto } from "./desktop-snapshot.js";
 
 /**
- * Desktop shell orchestration for roadmap step 4.
+ * Desktop shell orchestration for roadmap step 5 (planning ghosts on step-4 shell).
  * All durable writes go through ExecutionSession — never through a store handle.
  */
 export class DesktopAppController {
@@ -62,11 +66,12 @@ export class DesktopAppController {
     const guide = guidePresentationFrom(state);
     return {
       shell: "electron-guide-planning",
-      step: 4,
+      step: 5,
       mode: this.mode,
       statusMessage: this.statusMessage,
       statusIsError: this.statusIsError,
       captureOpen: this.captureLock.isOpen,
+      aiInterventionEnabled: state.aiInterventionEnabled,
       guide,
       planning: {
         destination: this.planningDestination,
@@ -402,6 +407,131 @@ export class DesktopAppController {
     return this.ok("已写入演示路线。");
   }
 
+  /**
+   * Seed demo route + injected pending suggestions (stub data, no cloud AI).
+   * Enables AI so planning ghosts are visible for step-5 screenshots.
+   */
+  async seedGhostDemo(now: Date = new Date("2026-12-16T08:00:00.000Z")): Promise<DesktopSnapshot> {
+    await this.seedDemo(now);
+    const state = this.session.state;
+    const routeId = state.execution.activeRouteId ?? this.selectedRouteId;
+    if (routeId == null) {
+      return this.fail("没有可注入建议的路线。");
+    }
+    const route = state.route(routeId);
+    const anchor = route.steps.find((step) => !step.isCompleted) ?? route.steps[0];
+    if (!anchor) {
+      return this.fail("路线没有步骤。");
+    }
+
+    const hasPending = state.pendingSuggestions.some(
+      (item) =>
+        item.routeId === routeId && item.status === PendingSuggestionStatus.Pending,
+    );
+    if (!hasPending) {
+      const microPayload = JSON.stringify({
+        candidates: [
+          {
+            actionText: "先打开笔记窗口",
+            completionStandard: "窗口已在前台",
+            doNotDo: "不要刷消息",
+            isFiveMinuteStarter: true,
+          },
+          {
+            actionText: "写下标题一行",
+            completionStandard: "标题已落笔",
+            doNotDo: "不要扩成大纲",
+            isFiveMinuteStarter: false,
+          },
+        ],
+      });
+      await this.session.createPendingSuggestion(
+        routeId,
+        anchor.id,
+        PendingSuggestionKind.MicroSplit,
+        microPayload,
+        now,
+      );
+      await this.session.createPendingSuggestion(
+        routeId,
+        anchor.id,
+        PendingSuggestionKind.Unblock,
+        JSON.stringify({
+          scaffoldKind: "Draft",
+          title: "说清卡住点",
+          body: "用一句话写下现在堵住的地方",
+        }),
+        new Date(now.getTime() + 1000),
+      );
+    }
+
+    await this.session.setAiInterventionEnabled(true);
+    this.selectedRouteId = routeId;
+    this.mode = "planning";
+    this.planningDestination = PlanningDestination.Routes;
+    this.editing = false;
+    return this.ok("已写入演示路线与待采纳建议。");
+  }
+
+  async setAiInterventionEnabled(enabled: boolean): Promise<DesktopSnapshot> {
+    return this.runSession(
+      () => this.session.setAiInterventionEnabled(enabled),
+      enabled ? "已开启 AI 场务。" : "已关闭 AI 场务。",
+    );
+  }
+
+  async adoptPendingSuggestion(suggestionId: Id): Promise<DesktopSnapshot> {
+    const state = this.session.state;
+    const suggestion = state.pendingSuggestions.find((item) => item.id === suggestionId);
+    if (!suggestion || suggestion.status !== PendingSuggestionStatus.Pending) {
+      return this.fail("该建议已不可用。");
+    }
+    if (suggestion.kind !== PendingSuggestionKind.MicroSplit) {
+      return this.fail("只有拆分建议可以采纳。");
+    }
+
+    const beforeActive = state.execution.activeRouteId;
+    const beforeStep = state.execution.currentStepId;
+    let steps: Step[];
+    try {
+      steps = PendingSuggestionGhostPresentation.stepsToAdopt(suggestion);
+    } catch (error) {
+      return this.fail(error instanceof Error ? error.message : String(error));
+    }
+
+    try {
+      await this.session.adoptMicroSplitSuggestion(suggestionId, steps);
+    } catch (error) {
+      return this.fail(error instanceof Error ? error.message : String(error));
+    }
+
+    const after = this.session.state.execution;
+    if (beforeActive !== after.activeRouteId || beforeStep !== after.currentStepId) {
+      return this.fail("采纳不应改变活动路线或当前步骤。");
+    }
+    this.ensureSelection();
+    return this.ok("已采纳拆分建议。");
+  }
+
+  async strikePendingSuggestion(suggestionId: Id): Promise<DesktopSnapshot> {
+    const before = this.session.state.execution;
+    try {
+      await this.session.strikePendingSuggestion(suggestionId);
+    } catch (error) {
+      return this.fail(error instanceof Error ? error.message : String(error));
+    }
+    const after = this.session.state.execution;
+    if (
+      before.activeRouteId !== after.activeRouteId ||
+      before.currentStepId !== after.currentStepId ||
+      before.mode !== after.mode
+    ) {
+      return this.fail("划掉不应改变执行状态。");
+    }
+    this.ensureSelection();
+    return this.ok("已划掉建议。");
+  }
+
   clearStatus(): DesktopSnapshot {
     this.statusMessage = null;
     this.statusIsError = false;
@@ -493,6 +623,9 @@ export class DesktopAppController {
     if (!route || route.lifecycle === RouteLifecycle.Archived) {
       return null;
     }
+    const ghost = toGhostSurfaceDto(
+      PendingSuggestionGhostPresentation.forRoute(state, route.id),
+    );
     return {
       id: route.id,
       title: route.title,
@@ -513,6 +646,7 @@ export class DesktopAppController {
         state.execution.activeRouteId === route.id ? state.execution.currentStepId : null,
       canActivate: route.lifecycle !== RouteLifecycle.Completed,
       canEdit: true,
+      ghost,
     };
   }
 

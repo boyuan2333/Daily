@@ -86,6 +86,14 @@ async function dispatch(
       return controller.createRoute(command);
     case "seedDemo":
       return controller.seedDemo();
+    case "seedGhostDemo":
+      return controller.seedGhostDemo();
+    case "setAiInterventionEnabled":
+      return controller.setAiInterventionEnabled(command.enabled);
+    case "adoptPendingSuggestion":
+      return controller.adoptPendingSuggestion(command.suggestionId as Id);
+    case "strikePendingSuggestion":
+      return controller.strikePendingSuggestion(command.suggestionId as Id);
     case "clearStatus":
       return controller.clearStatus();
     default:

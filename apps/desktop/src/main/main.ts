@@ -24,7 +24,10 @@ const argv = process.argv.slice(2);
 const verifyMinSize = argv.includes("--verify-min-size");
 const takeScreenshot = argv.includes("--screenshot");
 const screenshotStep4 = argv.includes("--screenshot-step4");
-const demoSeed = argv.includes("--demo-seed") || screenshotStep4;
+const screenshotStep5 = argv.includes("--screenshot-step5");
+const demoSeed =
+  argv.includes("--demo-seed") || screenshotStep4 || screenshotStep5;
+const ghostDemoSeed = argv.includes("--ghost-demo") || screenshotStep5;
 const initialModeArg = argv.find((item) => item.startsWith("--ui-mode="));
 const initialMode =
   initialModeArg?.slice("--ui-mode=".length) === "planning" ? "planning" : "guide";
@@ -70,7 +73,8 @@ function createWindow(): BrowserWindow {
 
   const win = new BrowserWindow({
     width: Math.max(960, min.width),
-    height: Math.max(680, min.height),
+    // Taller default so planning ghost region stays in-frame for step-5 screenshots.
+    height: Math.max(screenshotStep5 ? 900 : 680, min.height),
     minWidth: min.width,
     minHeight: min.height,
     show: false,
@@ -231,7 +235,9 @@ app.whenReady().then(async () => {
   await fs.mkdir(path.dirname(databasePath), { recursive: true });
   controller = new DesktopAppController(SqliteStateStore.forPath(databasePath));
   await controller.load();
-  if (demoSeed) {
+  if (ghostDemoSeed) {
+    await controller.seedGhostDemo();
+  } else if (demoSeed) {
     await controller.seedDemo();
   }
   if (initialMode === "planning") {
@@ -244,7 +250,22 @@ app.whenReady().then(async () => {
 
   let exitCode = 0;
   try {
-    if (screenshotStep4 && controller) {
+    if (screenshotStep5 && controller) {
+      // Planning with AI on + injected pending ghosts
+      controller.setMode("planning");
+      if (controller.snapshot().planning.selectedRouteId) {
+        controller.selectRoute(controller.snapshot().planning.selectedRouteId!);
+      }
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await captureNamedScreenshot(mainWindow, "planning-with-ghosts.png");
+
+      // Guide must show no ghost region
+      controller.setMode("guide");
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await captureNamedScreenshot(mainWindow, "guide-no-ghosts.png");
+    } else if (screenshotStep4 && controller) {
       controller.setMode("guide");
       mainWindow.webContents.send("daily:snapshot", controller.snapshot());
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -269,7 +290,7 @@ app.whenReady().then(async () => {
     exitCode = 1;
   }
 
-  if (verifyMinSize || takeScreenshot || screenshotStep4) {
+  if (verifyMinSize || takeScreenshot || screenshotStep4 || screenshotStep5) {
     app.exit(exitCode);
     return;
   }

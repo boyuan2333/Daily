@@ -98,9 +98,47 @@ function render(snap) {
   if (snap.mode === "guide") {
     renderGuide(snap);
   } else {
+    const draft = captureEditDraft();
     renderPlanning(snap);
+    if (draft && snap.planning.editing && snap.planning.routeDetail?.id === draft.routeId) {
+      restoreEditDraft(draft);
+    }
   }
   renderAiSettings(snap);
+}
+
+const draftFields = ["action", "completionStandard", "doNotDo", "fallbackAction"];
+
+function captureEditDraft() {
+  const title = document.getElementById("edit-title");
+  if (!title) {
+    return null;
+  }
+  const steps = {};
+  for (const card of els.planningView.querySelectorAll(".step-card[data-step-id]")) {
+    steps[card.dataset.stepId] = Object.fromEntries(
+      draftFields.map((field) => [field, card.querySelector(`[data-field="${field}"]`).value]),
+    );
+  }
+  const routeId = els.planningView.querySelector('[data-action="save-route"]').dataset.id;
+  return { routeId, title: title.value, steps };
+}
+
+function restoreEditDraft(draft) {
+  document.getElementById("edit-title").value = draft.title;
+  for (const card of els.planningView.querySelectorAll(".step-card[data-step-id]")) {
+    const fields = draft.steps[card.dataset.stepId];
+    if (!fields) {
+      continue;
+    }
+    for (const field of draftFields) {
+      const input = card.querySelector(`[data-field="${field}"]`);
+      // A step completed in guide mode since the draft was typed is locked; 保存 must not rewrite it.
+      if (!input.readOnly) {
+        input.value = fields[field];
+      }
+    }
+  }
 }
 
 /**

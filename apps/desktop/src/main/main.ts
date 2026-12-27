@@ -30,13 +30,15 @@ const screenshotStep5 = argv.includes("--screenshot-step5");
 const screenshotStep6 = argv.includes("--screenshot-step6");
 const screenshotStep7 = argv.includes("--screenshot-step7");
 const checkEditDrafts = argv.includes("--check-edit-drafts");
+const checkDragGap = argv.includes("--check-drag-gap");
 const demoSeed =
   argv.includes("--demo-seed") ||
   screenshotStep4 ||
   screenshotStep5 ||
   screenshotStep6 ||
   screenshotStep7 ||
-  checkEditDrafts;
+  checkEditDrafts ||
+  checkDragGap;
 const ghostDemoSeed = argv.includes("--ghost-demo") || screenshotStep5;
 const initialModeArg = argv.find((item) => item.startsWith("--ui-mode="));
 const initialMode =
@@ -363,6 +365,412 @@ async function runEditDraftPreservationCheck(
   return passed ? 0 : 1;
 }
 
+/**
+ * Drive the real renderer: open the drop-slot gap, drop into that gap (not on
+ * the card), and assert reorder + draft preservation for both directions.
+ */
+async function runDragGapCheck(
+  win: BrowserWindow,
+  appController: DesktopAppController,
+): Promise<number> {
+  appController.setMode("planning");
+  const routeId =
+    appController.snapshot().planning.selectedRouteId ??
+    appController.snapshot().execution.activeRouteId;
+  if (!routeId) {
+    // eslint-disable-next-line no-console
+    console.error("check-drag-gap: no route to edit");
+    return 1;
+  }
+  appController.selectRoute(routeId);
+  appController.beginEditRoute();
+  win.webContents.send("daily:snapshot", appController.snapshot());
+  await new Promise((resolve) => setTimeout(resolve, 400));
+
+  const stepCount = appController.snapshot().planning.routeDetail?.steps.length ?? 0;
+  if (stepCount < 3) {
+    // eslint-disable-next-line no-console
+    console.error(`check-drag-gap: need ≥3 steps, got ${stepCount}`);
+    return 1;
+  }
+
+  type GapTrial = {
+    name: string;
+    orderBefore: string[];
+    orderAfter: string[];
+    gapHitStepCard: boolean;
+    gapTargetTag: string | null;
+    draftTitle: string;
+    draftAction: string;
+    draftTitleAfter: string;
+    draftActionAfter: string;
+    expectedOrder: string[];
+  };
+
+  const probe = await win.webContents.executeJavaScript(`
+    (async () => {
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      function orderIds() {
+        return [...document.querySelectorAll(".step-card[data-step-id]")].map(
+          (card) => card.getAttribute("data-step-id"),
+        );
+      }
+
+      function readDraft(stepId) {
+        const title = document.getElementById("edit-title");
+        const card = document.querySelector('.step-card[data-step-id="' + stepId + '"]');
+        const action = card?.querySelector('input[data-field="action"]');
+        return {
+          title: title instanceof HTMLInputElement ? title.value : "",
+          action: action instanceof HTMLInputElement ? action.value : "",
+        };
+      }
+
+      async function dropIntoGap(fromIndex, targetIndex, markerTitle, markerAction) {
+        const cards = [...document.querySelectorAll(".step-card[data-step-id]")];
+        const from = cards[fromIndex];
+        const target = cards[targetIndex];
+        if (!(from instanceof HTMLElement) || !(target instanceof HTMLElement)) {
+          throw new Error("cards missing for gap drop");
+        }
+        const orderBefore = orderIds();
+        const fromId = from.getAttribute("data-step-id");
+        const title = document.getElementById("edit-title");
+        const action = from.querySelector('input[data-field="action"]');
+        if (!(title instanceof HTMLInputElement) || !(action instanceof HTMLInputElement)) {
+          throw new Error("edit inputs missing");
+        }
+        title.value = markerTitle;
+        action.value = markerAction;
+
+        // Mirror controller.reorderStep: splice out, then insert at toIndex.
+        const expectedOrder = (() => {
+          const copy = orderBefore.slice();
+          const [item] = copy.splice(fromIndex, 1);
+          copy.splice(targetIndex, 0, item);
+          return copy;
+        })();
+
+        const dt = new DataTransfer();
+        from.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        const targetRect = target.getBoundingClientRect();
+        target.dispatchEvent(
+          new DragEvent("dragover", {
+            bubbles: true,
+            cancelable: true,
+            clientX: targetRect.left + 12,
+            clientY: targetRect.top + 8,
+            dataTransfer: dt,
+          }),
+        );
+        await sleep(40);
+
+        const slotted = document.querySelector(".step-card.drop-slot");
+        if (!(slotted instanceof HTMLElement)) {
+          throw new Error("drop-slot not opened");
+        }
+        const slottedRect = slotted.getBoundingClientRect();
+        const gapX = slottedRect.left + 24;
+        const gapY = slottedRect.top - 14;
+        const gapTarget = document.elementFromPoint(gapX, gapY);
+        const gapHitStepCard = !!(
+          gapTarget instanceof HTMLElement && gapTarget.closest(".step-card[data-step-id]")
+        );
+        if (!(gapTarget instanceof HTMLElement)) {
+          throw new Error("no element in drop gap at " + gapX + "," + gapY);
+        }
+        gapTarget.dispatchEvent(
+          new DragEvent("dragover", {
+            bubbles: true,
+            cancelable: true,
+            clientX: gapX,
+            clientY: gapY,
+            dataTransfer: dt,
+          }),
+        );
+        gapTarget.dispatchEvent(
+          new DragEvent("drop", {
+            bubbles: true,
+            cancelable: true,
+            clientX: gapX,
+            clientY: gapY,
+            dataTransfer: dt,
+          }),
+        );
+        from.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        await sleep(600);
+
+        const draftAfter = readDraft(fromId);
+        return {
+          orderBefore,
+          orderAfter: orderIds(),
+          gapHitStepCard,
+          gapTargetTag: gapTarget.tagName,
+          draftTitle: markerTitle,
+          draftAction: markerAction,
+          draftTitleAfter: draftAfter.title,
+          draftActionAfter: draftAfter.action,
+          expectedOrder,
+        };
+      }
+
+      async function cancelLeavesOrder() {
+        const cards = [...document.querySelectorAll(".step-card[data-step-id]")];
+        const orderBefore = orderIds();
+        const from = cards[0];
+        const target = cards[1];
+        const dt = new DataTransfer();
+        from.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        const rect = target.getBoundingClientRect();
+        target.dispatchEvent(
+          new DragEvent("dragover", {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + 12,
+            clientY: rect.top + 8,
+            dataTransfer: dt,
+          }),
+        );
+        await sleep(40);
+        from.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        await sleep(200);
+        return { orderBefore, orderAfter: orderIds() };
+      }
+
+      async function dropOutsideLeavesOrder() {
+        const cards = [...document.querySelectorAll(".step-card[data-step-id]")];
+        const orderBefore = orderIds();
+        const from = cards[0];
+        const target = cards[1];
+        const dt = new DataTransfer();
+        from.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        const rect = target.getBoundingClientRect();
+        target.dispatchEvent(
+          new DragEvent("dragover", {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + 12,
+            clientY: rect.top + 8,
+            dataTransfer: dt,
+          }),
+        );
+        await sleep(40);
+        const outside = document.querySelector(".planning-toolbar") || document.body;
+        outside.dispatchEvent(
+          new DragEvent("drop", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 8,
+            clientY: 8,
+            dataTransfer: dt,
+          }),
+        );
+        from.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        await sleep(200);
+        return { orderBefore, orderAfter: orderIds() };
+      }
+
+      const down = await dropIntoGap(0, 1, "GAP-DOWN-TITLE", "GAP-DOWN-ACTION");
+      down.name = "down-into-gap";
+      return { down };
+    })()
+  `) as { down: GapTrial };
+
+  // Re-enter edit for up / cancel / outside on a clean order from the controller snapshot.
+  appController.cancelEditRoute();
+  appController.beginEditRoute();
+  win.webContents.send("daily:snapshot", appController.snapshot());
+  await new Promise((resolve) => setTimeout(resolve, 400));
+
+  const rest = await win.webContents.executeJavaScript(`
+    (async () => {
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      function orderIds() {
+        return [...document.querySelectorAll(".step-card[data-step-id]")].map(
+          (card) => card.getAttribute("data-step-id"),
+        );
+      }
+      function readDraft(stepId) {
+        const title = document.getElementById("edit-title");
+        const card = document.querySelector('.step-card[data-step-id="' + stepId + '"]');
+        const action = card?.querySelector('input[data-field="action"]');
+        return {
+          title: title instanceof HTMLInputElement ? title.value : "",
+          action: action instanceof HTMLInputElement ? action.value : "",
+        };
+      }
+      async function dropIntoGap(fromIndex, targetIndex, markerTitle, markerAction) {
+        const cards = [...document.querySelectorAll(".step-card[data-step-id]")];
+        const from = cards[fromIndex];
+        const target = cards[targetIndex];
+        const orderBefore = orderIds();
+        const fromId = from.getAttribute("data-step-id");
+        const title = document.getElementById("edit-title");
+        const action = from.querySelector('input[data-field="action"]');
+        title.value = markerTitle;
+        action.value = markerAction;
+        const expectedOrder = (() => {
+          const copy = orderBefore.slice();
+          const [item] = copy.splice(fromIndex, 1);
+          copy.splice(targetIndex, 0, item);
+          return copy;
+        })();
+        const dt = new DataTransfer();
+        from.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        const targetRect = target.getBoundingClientRect();
+        target.dispatchEvent(
+          new DragEvent("dragover", {
+            bubbles: true,
+            cancelable: true,
+            clientX: targetRect.left + 12,
+            clientY: targetRect.top + 8,
+            dataTransfer: dt,
+          }),
+        );
+        await sleep(40);
+        const slotted = document.querySelector(".step-card.drop-slot");
+        const slottedRect = slotted.getBoundingClientRect();
+        const gapX = slottedRect.left + 24;
+        const gapY = slottedRect.top - 14;
+        const gapTarget = document.elementFromPoint(gapX, gapY);
+        const gapHitStepCard = !!(
+          gapTarget instanceof HTMLElement && gapTarget.closest(".step-card[data-step-id]")
+        );
+        gapTarget.dispatchEvent(
+          new DragEvent("dragover", {
+            bubbles: true,
+            cancelable: true,
+            clientX: gapX,
+            clientY: gapY,
+            dataTransfer: dt,
+          }),
+        );
+        gapTarget.dispatchEvent(
+          new DragEvent("drop", {
+            bubbles: true,
+            cancelable: true,
+            clientX: gapX,
+            clientY: gapY,
+            dataTransfer: dt,
+          }),
+        );
+        from.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        await sleep(600);
+        const draftAfter = readDraft(fromId);
+        return {
+          name: "up-into-gap",
+          orderBefore,
+          orderAfter: orderIds(),
+          gapHitStepCard,
+          gapTargetTag: gapTarget && gapTarget.tagName,
+          draftTitle: markerTitle,
+          draftAction: markerAction,
+          draftTitleAfter: draftAfter.title,
+          draftActionAfter: draftAfter.action,
+          expectedOrder,
+        };
+      }
+      async function cancelLeavesOrder() {
+        const cards = [...document.querySelectorAll(".step-card[data-step-id]")];
+        const orderBefore = orderIds();
+        const from = cards[0];
+        const target = cards[1];
+        const dt = new DataTransfer();
+        from.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        const rect = target.getBoundingClientRect();
+        target.dispatchEvent(
+          new DragEvent("dragover", {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + 12,
+            clientY: rect.top + 8,
+            dataTransfer: dt,
+          }),
+        );
+        await sleep(40);
+        from.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        await sleep(200);
+        return { orderBefore, orderAfter: orderIds() };
+      }
+      async function dropOutsideLeavesOrder() {
+        const cards = [...document.querySelectorAll(".step-card[data-step-id]")];
+        const orderBefore = orderIds();
+        const from = cards[0];
+        const target = cards[1];
+        const dt = new DataTransfer();
+        from.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        const rect = target.getBoundingClientRect();
+        target.dispatchEvent(
+          new DragEvent("dragover", {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + 12,
+            clientY: rect.top + 8,
+            dataTransfer: dt,
+          }),
+        );
+        await sleep(40);
+        const outside = document.querySelector(".planning-toolbar") || document.body;
+        outside.dispatchEvent(
+          new DragEvent("drop", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 8,
+            clientY: 8,
+            dataTransfer: dt,
+          }),
+        );
+        from.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        await sleep(200);
+        return { orderBefore, orderAfter: orderIds() };
+      }
+
+      const up = await dropIntoGap(2, 1, "GAP-UP-TITLE", "GAP-UP-ACTION");
+      const cancel = await cancelLeavesOrder();
+      // Fresh order after cancel-drag (no reorder). Outside drop next.
+      const outside = await dropOutsideLeavesOrder();
+      return { up, cancel, outside };
+    })()
+  `) as {
+    up: GapTrial;
+    cancel: { orderBefore: string[]; orderAfter: string[] };
+    outside: { orderBefore: string[]; orderAfter: string[] };
+  };
+
+  const downOk =
+    JSON.stringify(probe.down.orderAfter) === JSON.stringify(probe.down.expectedOrder) &&
+    probe.down.draftTitleAfter === probe.down.draftTitle &&
+    probe.down.draftActionAfter === probe.down.draftAction;
+  const upOk =
+    JSON.stringify(rest.up.orderAfter) === JSON.stringify(rest.up.expectedOrder) &&
+    rest.up.draftTitleAfter === rest.up.draftTitle &&
+    rest.up.draftActionAfter === rest.up.draftAction;
+  const cancelOk = JSON.stringify(rest.cancel.orderBefore) === JSON.stringify(rest.cancel.orderAfter);
+  const outsideOk =
+    JSON.stringify(rest.outside.orderBefore) === JSON.stringify(rest.outside.orderAfter);
+  const passed = downOk && upOk && cancelOk && outsideOk;
+
+  // eslint-disable-next-line no-console
+  console.log(
+    JSON.stringify(
+      {
+        check: "drag-gap-drop",
+        down: probe.down,
+        up: rest.up,
+        cancel: rest.cancel,
+        outside: rest.outside,
+        assertions: { downOk, upOk, cancelOk, outsideOk },
+        passed,
+      },
+      null,
+      2,
+    ),
+  );
+
+  return passed ? 0 : 1;
+}
+
 app.whenReady().then(async () => {
   const databasePath = resolveDatabasePath();
   await fs.mkdir(path.dirname(databasePath), { recursive: true });
@@ -458,6 +866,8 @@ app.whenReady().then(async () => {
   try {
     if (checkEditDrafts && controller) {
       exitCode = await runEditDraftPreservationCheck(mainWindow, controller);
+    } else if (checkDragGap && controller) {
+      exitCode = await runDragGapCheck(mainWindow, controller);
     } else if (screenshotStep7 && controller) {
       controller.closeAiSettings();
       controller.setMode("planning");
@@ -559,7 +969,8 @@ app.whenReady().then(async () => {
     screenshotStep5 ||
     screenshotStep6 ||
     screenshotStep7 ||
-    checkEditDrafts
+    checkEditDrafts ||
+    checkDragGap
   ) {
     app.exit(exitCode);
     return;

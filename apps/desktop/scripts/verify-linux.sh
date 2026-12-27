@@ -98,6 +98,19 @@ fi
 echo "edit-draft preservation check passed"
 cat "$ARTIFACT_DIR/check-edit-drafts.log" || true
 
+timeout 45s npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --check-drag-gap --demo-seed \
+  --password-store=gnome-libsecret \
+  --user-data-dir="$USER_DATA" \
+  >"$ARTIFACT_DIR/check-drag-gap.log" 2>&1
+DRAG_GAP_STATUS=$?
+if [[ "$DRAG_GAP_STATUS" -ne 0 ]]; then
+  echo "drag-gap drop check failed" >&2
+  cat "$ARTIFACT_DIR/check-drag-gap.log" >&2 || true
+  exit "$DRAG_GAP_STATUS"
+fi
+echo "drag-gap drop check passed"
+cat "$ARTIFACT_DIR/check-drag-gap.log" || true
+
 timeout 45s npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --screenshot-step7 --demo-seed \
   --password-store=gnome-libsecret \
   --user-data-dir="$USER_DATA" \

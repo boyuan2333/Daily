@@ -666,6 +666,36 @@ document.body.addEventListener("click", async (event) => {
   }
 });
 
+/** Matches `.step-card.drop-slot { margin-top: 28px }` — the opened gap above the card. */
+const DROP_SLOT_GAP_PX = 28;
+
+function clearDragSlotClasses() {
+  document.querySelectorAll(".step-card.drop-slot, .step-card.dragging").forEach((node) => {
+    node.classList.remove("drop-slot", "dragging");
+  });
+}
+
+function dropSlotGapContains(card, clientX, clientY) {
+  const rect = card.getBoundingClientRect();
+  return (
+    clientX >= rect.left &&
+    clientX <= rect.right &&
+    clientY >= rect.top - DROP_SLOT_GAP_PX &&
+    clientY < rect.top
+  );
+}
+
+function stepCardFromPoint(event) {
+  // Prefer the indicated gap over whatever elementFromPoint hit (prior card, footer, …).
+  const slotted = document.querySelector(".step-card.drop-slot");
+  if (slotted instanceof HTMLElement && dropSlotGapContains(slotted, event.clientX, event.clientY)) {
+    return slotted;
+  }
+  const el = event.target instanceof HTMLElement ? event.target : null;
+  const direct = el?.closest(".step-card[data-step-id]");
+  return direct instanceof HTMLElement ? direct : null;
+}
+
 document.body.addEventListener("dragstart", (event) => {
   const card = event.target instanceof HTMLElement ? event.target.closest(".step-card[draggable='true']") : null;
   if (!(card instanceof HTMLElement) || !event.dataTransfer) {
@@ -678,22 +708,24 @@ document.body.addEventListener("dragstart", (event) => {
 });
 
 document.body.addEventListener("dragover", (event) => {
-  const card = event.target instanceof HTMLElement ? event.target.closest(".step-card[data-step-id]") : null;
-  if (!(card instanceof HTMLElement) || !draggingStepId) {
+  if (!draggingStepId) {
     return;
   }
-  event.preventDefault();
-  document.querySelectorAll(".step-card.drop-slot").forEach((node) => node.classList.remove("drop-slot"));
-  if (card.getAttribute("data-step-id") !== draggingStepId) {
-    card.classList.add("drop-slot");
+  const card = stepCardFromPoint(event);
+  if (card instanceof HTMLElement) {
+    event.preventDefault();
+    document.querySelectorAll(".step-card.drop-slot").forEach((node) => node.classList.remove("drop-slot"));
+    if (card.getAttribute("data-step-id") !== draggingStepId) {
+      card.classList.add("drop-slot");
+    }
+    return;
   }
+  document.querySelectorAll(".step-card.drop-slot").forEach((node) => node.classList.remove("drop-slot"));
 });
 
 document.body.addEventListener("drop", async (event) => {
-  const card = event.target instanceof HTMLElement ? event.target.closest(".step-card[data-step-id]") : null;
-  document.querySelectorAll(".step-card.drop-slot, .step-card.dragging").forEach((node) => {
-    node.classList.remove("drop-slot", "dragging");
-  });
+  const card = stepCardFromPoint(event);
+  clearDragSlotClasses();
   if (!(card instanceof HTMLElement) || !draggingStepId || !snapshot?.planning.routeDetail) {
     draggingStepId = null;
     return;
@@ -716,9 +748,7 @@ document.body.addEventListener("drop", async (event) => {
 });
 
 document.body.addEventListener("dragend", () => {
-  document.querySelectorAll(".step-card.drop-slot, .step-card.dragging").forEach((node) => {
-    node.classList.remove("drop-slot", "dragging");
-  });
+  clearDragSlotClasses();
   draggingStepId = null;
 });
 

@@ -12,16 +12,21 @@ export function registerDesktopIpc(
   controller: DesktopAppController,
   getWindow: () => BrowserWindow | null,
 ): void {
+  const pushSnapshot = (snap: DesktopSnapshot): void => {
+    const win = getWindow();
+    if (win && !win.isDestroyed()) {
+      win.webContents.send("daily:snapshot", snap);
+    }
+  };
+  controller.setSnapshotListener(pushSnapshot);
+
   ipcMain.handle(IpcChannels.getSnapshot, (): DesktopSnapshot => controller.snapshot());
 
   ipcMain.handle(
     IpcChannels.invoke,
     async (_event, command: DesktopCommand): Promise<DesktopSnapshot> => {
       const snap = await dispatch(controller, command);
-      const win = getWindow();
-      if (win && !win.isDestroyed()) {
-        win.webContents.send("daily:snapshot", snap);
-      }
+      pushSnapshot(snap);
       return snap;
     },
   );

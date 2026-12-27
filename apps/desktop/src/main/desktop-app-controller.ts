@@ -42,6 +42,7 @@ import { toGhostSurfaceDto } from "./desktop-snapshot.js";
 import { OffDeviceFieldNames } from "./intervention-prompt.js";
 import {
   createOpenAiCompatibleProvider,
+  DefaultInterventionFetchTimeoutMs,
   type AsyncInterventionProvider,
 } from "./openai-compatible-provider.js";
 import { createMemorySecretStore, type SecretStore } from "./secret-store.js";
@@ -51,6 +52,10 @@ export interface DesktopAppControllerOptions {
   readonly provider?: AsyncInterventionProvider;
   readonly config?: AiProviderConfig;
   readonly persistConfig?: (config: AiProviderConfig) => Promise<void>;
+  /** Cloud fetch timeout (ms). Default 15s; tests may inject a short budget. */
+  readonly interventionTimeoutMs?: number;
+  /** Push updated snapshots when a background suggestion arrives. */
+  readonly onSnapshot?: (snapshot: DesktopSnapshot) => void;
 }
 
 /**
@@ -75,19 +80,38 @@ export class DesktopAppController {
   private readonly secrets: SecretStore;
   private readonly provider: AsyncInterventionProvider;
   private readonly persistConfig: ((config: AiProviderConfig) => Promise<void>) | null;
+  private readonly interventionTimeoutMs: number;
+  private snapshotListener: ((snapshot: DesktopSnapshot) => void) | null;
+  /** One in-flight cloud call per route+step; sync register before any await. */
+  private readonly inFlightByStep = new Map<string, Promise<void>>();
 
   constructor(store: StateStore, options: DesktopAppControllerOptions = {}) {
     this.session = new ExecutionSession(store);
     this.secrets = options.secrets ?? createMemorySecretStore();
     this.aiConfig = options.config ?? defaultAiProviderConfig();
     this.persistConfig = options.persistConfig ?? null;
+    this.interventionTimeoutMs =
+      options.interventionTimeoutMs ?? DefaultInterventionFetchTimeoutMs;
+    this.snapshotListener = options.onSnapshot ?? null;
     this.provider =
       options.provider ??
       createOpenAiCompatibleProvider({
         getEndpoint: () => this.aiConfig.endpoint,
         getModel: () => this.aiConfig.model,
         getApiKey: () => this.secrets.readApiKey(),
+        timeoutMs: this.interventionTimeoutMs,
       });
+  }
+
+  setSnapshotListener(listener: ((snapshot: DesktopSnapshot) => void) | null): void {
+    this.snapshotListener = listener;
+  }
+
+  /** Test/helper: wait for every scheduled intervention to settle. */
+  async flushPendingInterventions(): Promise<void> {
+    while (this.inFlightByStep.size > 0) {
+      await Promise.all([...this.inFlightByStep.values()]);
+    }
   }
 
   /** UI surfaces receive only this controller — never the underlying StateStore. */
@@ -99,6 +123,7 @@ export class DesktopAppController {
     await this.session.load();
     await this.refreshKeyPresence();
     this.ensureSelection();
+    await this.noteGuideStepShown();
     return this.snapshot();
   }
 
@@ -145,6 +170,8 @@ export class DesktopAppController {
     this.mode = mode;
     if (mode === "planning") {
       this.ensureSelection();
+    } else {
+      void this.noteGuideStepShown();
     }
     return this.ok();
   }
@@ -193,7 +220,10 @@ export class DesktopAppController {
   async completeCurrentStep(now: Date = new Date()): Promise<DesktopSnapshot> {
     const snap = await this.runSession(() => this.session.completeCurrentStep(now), "已完成当前步骤。");
     if (!snap.statusIsError) {
-      await this.requestIntervention(now);
+      // Assemble/schedule before GuideStepShown on the new step so Closure is not
+      // swallowed by StableProgress on an already-"started" next step.
+      this.scheduleIntervention(now);
+      await this.noteGuideStepShown(now);
       return this.snapshot();
     }
     return snap;
@@ -202,7 +232,7 @@ export class DesktopAppController {
   async pause(note: string | null = null, now: Date = new Date()): Promise<DesktopSnapshot> {
     const snap = await this.runSession(() => this.session.pause(note, now), "已暂停；返回锚点已保存。");
     if (!snap.statusIsError) {
-      await this.requestIntervention(now);
+      this.scheduleIntervention(now);
       return this.snapshot();
     }
     return snap;
@@ -292,6 +322,7 @@ export class DesktopAppController {
     if (!snap.statusIsError) {
       this.mode = "guide";
       this.editing = false;
+      await this.noteGuideStepShown();
     }
     return this.snapshot();
   }
@@ -331,8 +362,10 @@ export class DesktopAppController {
     this.selectedRouteId = input.routeId;
     this.editing = options.keepEditing ?? false;
     const saved = this.ok(options.keepEditing ? "步骤已更新。" : "路线已保存。");
-    await this.requestIntervention(now);
-    return saved.statusIsError ? saved : this.snapshot();
+    if (!saved.statusIsError) {
+      this.scheduleIntervention(now);
+    }
+    return this.snapshot();
   }
 
   /**
@@ -449,6 +482,7 @@ export class DesktopAppController {
         }
       }
       this.mode = "guide";
+      await this.noteGuideStepShown(now);
       return this.ok("已有数据，跳过演示种子。");
     }
 
@@ -463,6 +497,7 @@ export class DesktopAppController {
     this.selectedRouteId = route.id;
     this.mode = "guide";
     this.editing = false;
+    await this.noteGuideStepShown(now);
     return this.ok("已写入演示路线。");
   }
 
@@ -542,7 +577,8 @@ export class DesktopAppController {
       enabled ? "已开启 AI 场务。" : "已关闭 AI 场务。",
     );
     if (!snap.statusIsError && enabled) {
-      return this.preparePlanningSuggestions();
+      this.scheduleIntervention();
+      return this.snapshot();
     }
     return snap;
   }
@@ -566,9 +602,11 @@ export class DesktopAppController {
     }
     await this.refreshKeyPresence();
     const snap = this.ok("已保存 API key。");
-    return this.session.state.aiInterventionEnabled
-      ? this.preparePlanningSuggestions()
-      : snap;
+    if (this.session.state.aiInterventionEnabled) {
+      this.scheduleIntervention();
+      return this.snapshot();
+    }
+    return snap;
   }
 
   async clearApiKey(): Promise<DesktopSnapshot> {
@@ -600,11 +638,12 @@ export class DesktopAppController {
   }
 
   /**
-   * Event-driven field-ops call. Zero outbound when AI is off, key is missing,
-   * the window is silent, or a pending suggestion already exists for this step.
+   * Schedules a non-blocking field-ops call and returns the current snapshot.
+   * Zero outbound when AI is off, key is missing, the window is silent,
+   * a pending/struck suggestion already exists for this step, or a call is in flight.
    */
   async preparePlanningSuggestions(now: Date = new Date()): Promise<DesktopSnapshot> {
-    await this.requestIntervention(now);
+    this.scheduleIntervention(now);
     return this.snapshot();
   }
 
@@ -751,10 +790,10 @@ export class DesktopAppController {
     if (!route || route.lifecycle === RouteLifecycle.Archived) {
       return null;
     }
+    // Ghost visibility follows AI toggle only — existing pending suggestions stay
+    // visible without an API key. Outbound cloud calls still require a key.
     const ghost = toGhostSurfaceDto(
-      this.apiKeyConfigured
-        ? PendingSuggestionGhostPresentation.forRoute(state, route.id)
-        : { isVisible: false, items: [] },
+      PendingSuggestionGhostPresentation.forRoute(state, route.id),
     );
     return {
       id: route.id,
@@ -797,84 +836,165 @@ export class DesktopAppController {
     this.apiKeyConfigured = this.aiKeyStorageAvailable && (await this.secrets.hasApiKey());
   }
 
+  private async noteGuideStepShown(now: Date = new Date()): Promise<void> {
+    if (this.mode !== "guide") {
+      return;
+    }
+    const { activeRouteId, currentStepId } = this.session.state.execution;
+    if (activeRouteId == null || currentStepId == null) {
+      return;
+    }
+    try {
+      await this.session.recordGuideStepShown(activeRouteId, currentStepId, now);
+    } catch {
+      // Never block guide on telemetry write failure.
+    }
+  }
+
+  /** Fire-and-forget: never block UI; push snapshot if a suggestion lands. */
+  private scheduleIntervention(now: Date = new Date()): void {
+    void this.requestIntervention(now)
+      .then(() => {
+        this.snapshotListener?.(this.snapshot());
+      })
+      .catch(() => {
+        // Provider / timeout failures stay silent and never alter execution.
+      });
+  }
+
+  private stepFlightKey(routeId: Id | null, stepId: Id | null): string {
+    return `${routeId ?? "none"}:${stepId ?? "none"}`;
+  }
+
+  private suggestionTargetsStep(
+    item: { routeId: Id; stepId: Id | null },
+    routeId: Id | null,
+    stepId: Id | null,
+  ): boolean {
+    return item.routeId === routeId && item.stepId === stepId;
+  }
+
   private async requestIntervention(now: Date): Promise<void> {
     const state = this.session.state;
     if (!state.aiInterventionEnabled) {
       return;
     }
-    await this.refreshKeyPresence();
-    if (!this.apiKeyConfigured) {
+    // Assemble before any await so concurrent GuideStepShown cannot flip Closure→Silent.
+    const assembled = assembleIntervention(state, now);
+    if (assembled.window === InterventionWindow.Silent || assembled.request == null) {
       return;
     }
 
-    const assembled = assembleIntervention(state, now);
-    if (assembled.window === InterventionWindow.Silent || assembled.request == null) {
+    // Struck / pending checks are sync so we can register the in-flight gate before yielding.
+    const wasStruck = state.pendingSuggestions.some(
+      (item) =>
+        item.status === PendingSuggestionStatus.Struck &&
+        this.suggestionTargetsStep(item, assembled.routeId, assembled.stepId),
+    );
+    if (wasStruck && assembled.window !== InterventionWindow.Closure) {
       return;
     }
 
     const alreadyPending = state.pendingSuggestions.some(
       (item) =>
         item.status === PendingSuggestionStatus.Pending &&
-        item.routeId === assembled.routeId &&
-        item.stepId === assembled.stepId,
+        this.suggestionTargetsStep(item, assembled.routeId, assembled.stepId),
     );
     if (alreadyPending && assembled.window !== InterventionWindow.Closure) {
       return;
     }
 
-    const before = state.execution;
-    let validated;
-    try {
-      const raw = await this.provider.suggest(assembled.request);
-      validated = validateInterventionResponse(assembled.window, raw);
-    } catch {
+    const flightKey = this.stepFlightKey(assembled.routeId, assembled.stepId);
+    const existingFlight = this.inFlightByStep.get(flightKey);
+    if (existingFlight) {
+      await existingFlight;
       return;
     }
 
-    try {
-      if (
-        validated.action === InterventionActionKind.MicroSplit &&
-        validated.microSplit &&
-        assembled.routeId
-      ) {
-        await this.session.createPendingSuggestion(
-          assembled.routeId,
-          assembled.stepId,
-          PendingSuggestionKind.MicroSplit,
-          JSON.stringify(validated.microSplit),
-          now,
-        );
-      } else if (
-        validated.action === InterventionActionKind.Unblock &&
-        validated.unblock &&
-        assembled.routeId
-      ) {
-        await this.session.createPendingSuggestion(
-          assembled.routeId,
-          assembled.stepId,
-          PendingSuggestionKind.Unblock,
-          JSON.stringify(validated.unblock),
-          now,
-        );
-      } else if (
-        validated.action === InterventionActionKind.Reinforce &&
-        validated.reinforce
-      ) {
-        this.statusMessage = `${validated.reinforce.completedActionSummary} · ${validated.reinforce.progressDelta}`;
-        this.statusIsError = false;
-      }
-    } catch {
-      // Persistence failure must not look like an adopted suggestion.
-    }
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    // Register synchronously before any await so flush/concurrent callers see this flight.
+    this.inFlightByStep.set(flightKey, gate);
 
-    const after = this.session.state.execution;
-    if (
-      before.activeRouteId !== after.activeRouteId ||
-      before.currentStepId !== after.currentStepId ||
-      before.mode !== after.mode
-    ) {
-      this.statusMessage = "AI 建议不得改变执行状态。";
-      this.statusIsError = true;
+    const before = state.execution;
+    try {
+      await this.refreshKeyPresence();
+      if (!this.apiKeyConfigured) {
+        return;
+      }
+
+      let validated;
+      try {
+        const raw = await this.provider.suggest(assembled.request);
+        validated = validateInterventionResponse(assembled.window, raw);
+      } catch {
+        return;
+      }
+
+      // Re-check after the async provider returns — another caller may have written or struck.
+      const latest = this.session.state;
+      if (assembled.window !== InterventionWindow.Closure) {
+        const pendingOrStruck = latest.pendingSuggestions.some(
+          (item) =>
+            this.suggestionTargetsStep(item, assembled.routeId, assembled.stepId) &&
+            (item.status === PendingSuggestionStatus.Pending ||
+              item.status === PendingSuggestionStatus.Struck),
+        );
+        if (pendingOrStruck) {
+          return;
+        }
+      }
+
+      try {
+        if (
+          validated.action === InterventionActionKind.MicroSplit &&
+          validated.microSplit &&
+          assembled.routeId
+        ) {
+          await this.session.createPendingSuggestion(
+            assembled.routeId,
+            assembled.stepId,
+            PendingSuggestionKind.MicroSplit,
+            JSON.stringify(validated.microSplit),
+            now,
+          );
+        } else if (
+          validated.action === InterventionActionKind.Unblock &&
+          validated.unblock &&
+          assembled.routeId
+        ) {
+          await this.session.createPendingSuggestion(
+            assembled.routeId,
+            assembled.stepId,
+            PendingSuggestionKind.Unblock,
+            JSON.stringify(validated.unblock),
+            now,
+          );
+        } else if (
+          validated.action === InterventionActionKind.Reinforce &&
+          validated.reinforce
+        ) {
+          this.statusMessage = `${validated.reinforce.completedActionSummary} · ${validated.reinforce.progressDelta}`;
+          this.statusIsError = false;
+        }
+      } catch {
+        // Persistence failure must not look like an adopted suggestion.
+      }
+
+      const after = this.session.state.execution;
+      if (
+        before.activeRouteId !== after.activeRouteId ||
+        before.currentStepId !== after.currentStepId ||
+        before.mode !== after.mode
+      ) {
+        this.statusMessage = "AI 建议不得改变执行状态。";
+        this.statusIsError = true;
+      }
+    } finally {
+      this.inFlightByStep.delete(flightKey);
+      release();
     }
   }
 

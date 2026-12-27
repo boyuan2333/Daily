@@ -261,12 +261,38 @@ app.whenReady().then(async () => {
       return;
     }
     await controller.saveAiProviderConfig(aiConfig.endpoint, aiConfig.model);
+    // GuideStepShown closes cold start; edit enough times to open Stall for a real provider ghost.
+    const routeId = controller.snapshot().execution.activeRouteId;
+    if (routeId) {
+      const route = controller.session.state.route(routeId);
+      const base = new Date("2026-12-16T08:00:00.000Z");
+      for (let i = 0; i < 3; i++) {
+        await controller.saveRoute(
+          {
+            routeId,
+            title: route.title,
+            steps: route.steps.map((step, index) => ({
+              id: step.id,
+              action: index === 0 ? `${route.steps[0]!.action}·${i}` : step.action,
+              completionStandard: step.completionStandard,
+              doNotDo: step.doNotDo,
+              fallbackAction: step.fallbackAction,
+              isCompleted: step.isCompleted,
+            })),
+          },
+          new Date(base.getTime() + (i + 1) * 1000),
+        );
+      }
+      await controller.flushPendingInterventions();
+    }
     await controller.setAiInterventionEnabled(true);
+    await controller.flushPendingInterventions();
     controller.openAiSettings();
   }
   if (initialMode === "planning") {
     controller.setMode("planning");
     await controller.preparePlanningSuggestions();
+    await controller.flushPendingInterventions();
   }
 
   registerDesktopIpc(controller, () => mainWindow);
@@ -287,6 +313,7 @@ app.whenReady().then(async () => {
 
       controller.closeAiSettings();
       await controller.preparePlanningSuggestions();
+      await controller.flushPendingInterventions();
       controller.setMode("planning");
       mainWindow.webContents.send("daily:snapshot", controller.snapshot());
       await new Promise((resolve) => setTimeout(resolve, 800));

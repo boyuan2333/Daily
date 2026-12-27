@@ -85,6 +85,19 @@ x11_capture() {
   return 1
 }
 
+timeout 45s npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --check-edit-drafts --demo-seed \
+  --password-store=gnome-libsecret \
+  --user-data-dir="$USER_DATA" \
+  >"$ARTIFACT_DIR/check-edit-drafts.log" 2>&1
+EDIT_DRAFT_STATUS=$?
+if [[ "$EDIT_DRAFT_STATUS" -ne 0 ]]; then
+  echo "edit-draft preservation check failed" >&2
+  cat "$ARTIFACT_DIR/check-edit-drafts.log" >&2 || true
+  exit "$EDIT_DRAFT_STATUS"
+fi
+echo "edit-draft preservation check passed"
+cat "$ARTIFACT_DIR/check-edit-drafts.log" || true
+
 timeout 45s npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --screenshot-step7 --demo-seed \
   --password-store=gnome-libsecret \
   --user-data-dir="$USER_DATA" \

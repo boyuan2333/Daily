@@ -29,12 +29,14 @@ const screenshotStep4 = argv.includes("--screenshot-step4");
 const screenshotStep5 = argv.includes("--screenshot-step5");
 const screenshotStep6 = argv.includes("--screenshot-step6");
 const screenshotStep7 = argv.includes("--screenshot-step7");
+const checkEditDrafts = argv.includes("--check-edit-drafts");
 const demoSeed =
   argv.includes("--demo-seed") ||
   screenshotStep4 ||
   screenshotStep5 ||
   screenshotStep6 ||
-  screenshotStep7;
+  screenshotStep7 ||
+  checkEditDrafts;
 const ghostDemoSeed = argv.includes("--ghost-demo") || screenshotStep5;
 const initialModeArg = argv.find((item) => item.startsWith("--ui-mode="));
 const initialMode =
@@ -241,6 +243,126 @@ async function waitForWindowReady(win: BrowserWindow): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 600));
 }
 
+/**
+ * Drive the real renderer: edit fields, expand/collapse, accept a background
+ * snapshot, and assert unsaved text survives until 保存 / 取消.
+ */
+async function runEditDraftPreservationCheck(
+  win: BrowserWindow,
+  appController: DesktopAppController,
+): Promise<number> {
+  appController.setMode("planning");
+  const routeId = appController.snapshot().planning.selectedRouteId
+    ?? appController.snapshot().execution.activeRouteId;
+  if (!routeId) {
+    // eslint-disable-next-line no-console
+    console.error("check-edit-drafts: no route to edit");
+    return 1;
+  }
+  appController.selectRoute(routeId);
+  appController.beginEditRoute();
+  win.webContents.send("daily:snapshot", appController.snapshot());
+  await new Promise((resolve) => setTimeout(resolve, 400));
+
+  const markerTitle = `草稿标题-${Date.now()}`;
+  const markerAction = `草稿动作-${Date.now()}`;
+
+  type DraftProbe = {
+    beforeToggle: { title: string; action: string; stepId: string };
+    afterToggle: { title: string; action: string };
+    afterSnapshot: { title: string; action: string };
+    afterCancel: { editing: boolean; titleVisible: boolean };
+  };
+
+  const probe = await win.webContents.executeJavaScript(`
+    (() => {
+      const title = document.getElementById("edit-title");
+      const firstCard = document.querySelector(".step-card[data-step-id]");
+      const action = firstCard?.querySelector('input[data-field="action"]');
+      const toggle = firstCard?.querySelector('[data-action="toggle-step"]');
+      if (!(title instanceof HTMLInputElement) || !(action instanceof HTMLInputElement) || !(toggle instanceof HTMLElement)) {
+        throw new Error("edit controls missing");
+      }
+      const stepId = firstCard.getAttribute("data-step-id") || "";
+      title.value = ${JSON.stringify(markerTitle)};
+      action.value = ${JSON.stringify(markerAction)};
+      const beforeToggle = { title: title.value, action: action.value, stepId };
+      toggle.click();
+      const titleAfter = document.getElementById("edit-title");
+      const cardAfter = document.querySelector('.step-card[data-step-id="' + stepId + '"]');
+      const actionAfter = cardAfter?.querySelector('input[data-field="action"]');
+      const afterToggle = {
+        title: titleAfter instanceof HTMLInputElement ? titleAfter.value : "",
+        action: actionAfter instanceof HTMLInputElement ? actionAfter.value : "",
+      };
+      return { beforeToggle, afterToggle, afterSnapshot: { title: "", action: "" }, afterCancel: { editing: true, titleVisible: true } };
+    })()
+  `) as DraftProbe;
+
+  // Background AI / IPC snapshot while still editing the same route.
+  win.webContents.send("daily:snapshot", appController.snapshot());
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
+  const afterSnapshot = await win.webContents.executeJavaScript(`
+    (() => {
+      const title = document.getElementById("edit-title");
+      const card = document.querySelector('.step-card[data-step-id="${probe.beforeToggle.stepId}"]');
+      const action = card?.querySelector('input[data-field="action"]');
+      return {
+        title: title instanceof HTMLInputElement ? title.value : "",
+        action: action instanceof HTMLInputElement ? action.value : "",
+      };
+    })()
+  `) as DraftProbe["afterSnapshot"];
+  probe.afterSnapshot = afterSnapshot;
+
+  // 取消 must discard unsaved text.
+  await win.webContents.executeJavaScript(`
+    (() => {
+      const cancel = document.querySelector('[data-action="cancel-edit"]');
+      if (cancel instanceof HTMLElement) cancel.click();
+    })()
+  `);
+  await new Promise((resolve) => setTimeout(resolve, 400));
+
+  const afterCancel = await win.webContents.executeJavaScript(`
+    (() => {
+      const title = document.getElementById("edit-title");
+      const heading = document.querySelector('[data-testid="route-detail-title"]');
+      return {
+        editing: !!title,
+        titleVisible: heading instanceof HTMLElement && heading.textContent.includes(${JSON.stringify(markerTitle)}),
+      };
+    })()
+  `) as DraftProbe["afterCancel"];
+  probe.afterCancel = afterCancel;
+
+  const toggleOk =
+    probe.afterToggle.title === markerTitle && probe.afterToggle.action === markerAction;
+  const snapshotOk =
+    probe.afterSnapshot.title === markerTitle && probe.afterSnapshot.action === markerAction;
+  const cancelOk = !probe.afterCancel.editing && !probe.afterCancel.titleVisible;
+  const passed = toggleOk && snapshotOk && cancelOk;
+
+  // eslint-disable-next-line no-console
+  console.log(
+    JSON.stringify(
+      {
+        check: "edit-draft-preservation",
+        markerTitle,
+        markerAction,
+        probe,
+        assertions: { toggleOk, snapshotOk, cancelOk },
+        passed,
+      },
+      null,
+      2,
+    ),
+  );
+
+  return passed ? 0 : 1;
+}
+
 app.whenReady().then(async () => {
   const databasePath = resolveDatabasePath();
   await fs.mkdir(path.dirname(databasePath), { recursive: true });
@@ -334,7 +456,9 @@ app.whenReady().then(async () => {
 
   let exitCode = 0;
   try {
-    if (screenshotStep7 && controller) {
+    if (checkEditDrafts && controller) {
+      exitCode = await runEditDraftPreservationCheck(mainWindow, controller);
+    } else if (screenshotStep7 && controller) {
       controller.closeAiSettings();
       controller.setMode("planning");
       mainWindow.webContents.send("daily:snapshot", controller.snapshot());
@@ -434,7 +558,8 @@ app.whenReady().then(async () => {
     screenshotStep4 ||
     screenshotStep5 ||
     screenshotStep6 ||
-    screenshotStep7
+    screenshotStep7 ||
+    checkEditDrafts
   ) {
     app.exit(exitCode);
     return;

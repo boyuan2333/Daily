@@ -36,6 +36,7 @@ export type DesktopCommand =
     }
   | { type: "splitStep"; routeId: string; stepId: string }
   | { type: "moveStep"; routeId: string; stepId: string; direction: "up" | "down" }
+  | { type: "reorderStep"; routeId: string; stepId: string; toIndex: number }
   | {
       type: "createRoute";
       title: string;

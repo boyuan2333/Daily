@@ -11,27 +11,36 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <header id="topbar">
+    <header id="topbar" class="shell-bar">
       <span class="brand">Daily</span>
-      <button type="button" id="mode-guide" data-mode="guide">引导</button>
-      <button type="button" id="mode-planning" data-mode="planning">规划</button>
-      <button type="button" id="open-capture">捕捉</button>
+      <div class="mode-switch" role="tablist" aria-label="模式">
+        <button type="button" id="mode-guide" class="nav-item" data-mode="guide">引导</button>
+        <button type="button" id="mode-planning" class="nav-item" data-mode="planning">规划</button>
+      </div>
     </header>
-    <div id="status" aria-live="polite"></div>
+    <div id="status" class="status-line" aria-live="polite"></div>
     <main id="main">
       <section id="guide-view" aria-label="引导模式"></section>
       <section id="planning-view" class="hidden" aria-label="规划模式"></section>
     </main>
-    <div id="capture-overlay" class="hidden" aria-label="捕捉">
-      <div class="sheet">
+    <footer id="capture-bar" class="shell-bar capture-bar">
+      <button type="button" id="open-capture" class="btn btn-secondary capture-entry">捕捉想法</button>
+    </footer>
+    <div id="capture-overlay" class="overlay hidden" aria-label="捕捉">
+      <div class="overlay-scrim" data-action="cancel-capture"></div>
+      <aside class="sheet capture-sheet">
         <h2>捕捉想法</h2>
         <p class="hint">只写入收件箱，不改变当前执行状态。</p>
-        <textarea id="capture-text" rows="5" placeholder="写下现在想到的…"></textarea>
-        <div class="actions">
-          <button type="button" id="capture-cancel">取消</button>
-          <button type="button" class="primary" id="capture-submit">保存</button>
+        <textarea id="capture-text" rows="6" placeholder="写下现在想到的…"></textarea>
+        <div class="sheet-actions">
+          <button type="button" id="capture-cancel" class="btn btn-text">取消</button>
+          <button type="button" class="btn btn-primary" id="capture-submit">保存</button>
         </div>
-      </div>
+      </aside>
+    </div>
+    <div id="ai-settings-overlay" class="overlay hidden" aria-label="AI 建议设置">
+      <div class="overlay-scrim overlay-scrim-quiet" data-action="close-ai-settings"></div>
+      <aside class="sheet settings-sheet" data-testid="ai-settings"></aside>
     </div>
     <script src="./app.js" type="module"></script>
   </body>

@@ -8,7 +8,7 @@ import type { DesktopSnapshot } from "../main/desktop-snapshot.js";
  */
 const dailyApi = {
   shell: "electron-guide-planning" as const,
-  step: 6 as const,
+  step: 7 as const,
   getSnapshot: (): Promise<DesktopSnapshot> =>
     ipcRenderer.invoke(IpcChannels.getSnapshot),
   invoke: (command: DesktopCommand): Promise<DesktopSnapshot> =>

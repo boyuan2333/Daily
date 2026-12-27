@@ -2,7 +2,7 @@
   "name": "@daily/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "Daily Electron desktop shell (roadmap step 6: cloud AI provider + key storage)",
+  "description": "Daily Electron desktop shell (roadmap step 7: Direction C visual system)",
   "type": "module",
   "main": "./dist/main/main.js",
   "scripts": {
@@ -14,9 +14,12 @@
     "start:ghost-demo": "npm run build && electron ./dist/main/main.js --ghost-demo",
     "verify:min-size": "npm run build && electron ./dist/main/main.js --verify-min-size --demo-seed",
     "verify:linux": "bash ./scripts/verify-linux.sh",
+    "check:edit-drafts": "npm run build && electron ./dist/main/main.js --check-edit-drafts --demo-seed",
+    "check:drag-gap": "npm run build && electron ./dist/main/main.js --check-drag-gap --demo-seed",
     "screenshot:step4": "npm run build && electron ./dist/main/main.js --screenshot-step4 --demo-seed",
     "screenshot:step5": "npm run build && electron ./dist/main/main.js --screenshot-step5 --ghost-demo",
-    "screenshot:step6": "npm run build && electron ./dist/main/main.js --screenshot-step6 --demo-seed"
+    "screenshot:step6": "npm run build && electron ./dist/main/main.js --screenshot-step6 --demo-seed",
+    "screenshot:step7": "npm run build && electron ./dist/main/main.js --screenshot-step7 --demo-seed"
   },
   "dependencies": {
     "@daily/core": "*"

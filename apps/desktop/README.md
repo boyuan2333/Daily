@@ -1,16 +1,16 @@
 # @daily/desktop
 
-Electron 桌面壳（路线图步骤 6：真实云端 AI 提供者 + keychain 存 key；默认关闭）。
+Electron 桌面壳（路线图步骤 7：Direction C 视觉系统；规划侧为重点）。
 
 ## 范围
 
 - 主进程持有 `ExecutionSession` + SQLite；渲染进程只经窄 IPC 调用控制器
 - 引导：单一当前动作；**绝不**显示鬼影 / 待采纳建议
-- 规划：路线详情可拆分、重排；AI 开启且已保存 key 时，经真实提供者适配器取建议并显示唯一鬼影区域
-- AI 可选、默认关闭；关闭或未配置 key 时零外呼、无鬼影
-- API key 只进 Electron `safeStorage`（OS 安全存储）；不写明文配置、SQLite、日志或渲染快照
-- 端点 / 模型可配置（OpenAI 兼容 `/chat/completions`）；实现默认值不是锁定供应商
-- 本步不翻新视觉；不改 C# / WinUI；不做步骤 7+
+- 规划：左列路线、右列当前详情；步骤可就地展开、拖拽重排
+- AI 建议可选、默认关闭；鬼影只在规划路线详情
+- API key 只进 Electron `safeStorage`；设置面板用白话标签
+- 捕捉为右侧临时抽屉，底下内容仍可辨认
+- 本步不做 720/390/320 重排；不改 C# / WinUI；不做步骤 8+
 
 ## 命令
 
@@ -24,8 +24,8 @@ npm run typecheck
 # 启动（交互）
 npm run start -w @daily/desktop
 
-# Linux 云端验收：mock 传输层 + 真实提供者适配器截图
-DAILY_DESKTOP_ARTIFACT_DIR=/tmp/daily-desktop-step6 \
+# Linux 云端验收：视觉截图
+DAILY_DESKTOP_ARTIFACT_DIR=/tmp/daily-desktop-step7 \
   npm run verify:linux -w @daily/desktop
 ```
 

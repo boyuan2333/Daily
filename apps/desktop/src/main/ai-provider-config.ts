@@ -90,7 +90,7 @@ export async function saveAiProviderConfig(
 ): Promise<void> {
   const parsed = parseAiProviderConfig(config);
   if (parsed == null) {
-    throw new Error("端点或模型无效，未保存。");
+    throw new Error("服务地址或模型名称无效，未保存。");
   }
   await fs.mkdir(userDataDir, { recursive: true });
   await fs.writeFile(

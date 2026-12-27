@@ -28,8 +28,13 @@ const takeScreenshot = argv.includes("--screenshot");
 const screenshotStep4 = argv.includes("--screenshot-step4");
 const screenshotStep5 = argv.includes("--screenshot-step5");
 const screenshotStep6 = argv.includes("--screenshot-step6");
+const screenshotStep7 = argv.includes("--screenshot-step7");
 const demoSeed =
-  argv.includes("--demo-seed") || screenshotStep4 || screenshotStep5 || screenshotStep6;
+  argv.includes("--demo-seed") ||
+  screenshotStep4 ||
+  screenshotStep5 ||
+  screenshotStep6 ||
+  screenshotStep7;
 const ghostDemoSeed = argv.includes("--ghost-demo") || screenshotStep5;
 const initialModeArg = argv.find((item) => item.startsWith("--ui-mode="));
 const initialMode =
@@ -78,12 +83,13 @@ function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: Math.max(960, min.width),
     // Taller default so planning ghost region stays in-frame for step-5 screenshots.
-    height: Math.max(screenshotStep5 || screenshotStep6 ? 960 : 680, min.height),
+    height: Math.max(screenshotStep5 || screenshotStep6 || screenshotStep7 ? 960 : 680, min.height),
     minWidth: min.width,
     minHeight: min.height,
     show: false,
     title: "Daily",
-    backgroundColor: "#f4f4f1",
+    autoHideMenuBar: true,
+    backgroundColor: "#f8faf5",
     webPreferences: {
       preload: path.join(__dirname, "../preload/preload.js"),
       contextIsolation: true,
@@ -95,6 +101,7 @@ function createWindow(): BrowserWindow {
   });
 
   void win.loadFile(rendererIndex);
+  win.setMenuBarVisibility(false);
 
   win.once("ready-to-show", () => {
     win.show();
@@ -251,6 +258,32 @@ app.whenReady().then(async () => {
   } else if (demoSeed) {
     await controller.seedDemo();
   }
+  if (screenshotStep7 && controller) {
+    await controller.createRoute({
+      title: "周末整理书桌",
+      steps: [
+        {
+          action: "把桌面文件分成三堆",
+          completionStandard: "桌上只剩正在用的东西",
+          doNotDo: "不要开始整理柜子",
+        },
+      ],
+    });
+    await controller.createRoute({
+      title: "给绿萝浇水",
+      steps: [
+        {
+          action: "拿起喷壶走到窗边",
+          completionStandard: "土面微湿",
+          doNotDo: "不要顺便修剪",
+        },
+      ],
+    });
+    const activeId = controller.snapshot().execution.activeRouteId;
+    if (activeId) {
+      controller.selectRoute(activeId);
+    }
+  }
   if (screenshotStep6) {
     const isolatedKey = process.env.DAILY_AI_SCREENSHOT_KEY?.trim() || "linux-screenshot-isolated-key";
     const saved = await controller.saveApiKey(isolatedKey);
@@ -301,7 +334,39 @@ app.whenReady().then(async () => {
 
   let exitCode = 0;
   try {
-    if (screenshotStep6 && controller) {
+    if (screenshotStep7 && controller) {
+      controller.closeAiSettings();
+      controller.setMode("planning");
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await captureNamedScreenshot(mainWindow, "planning-routes.png");
+
+      const selected = controller.snapshot().planning.selectedRouteId;
+      if (selected) {
+        controller.selectRoute(selected);
+      }
+      controller.beginEditRoute();
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await captureNamedScreenshot(mainWindow, "planning-detail.png");
+      controller.cancelEditRoute();
+
+      controller.setMode("guide");
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await captureNamedScreenshot(mainWindow, "guide.png");
+
+      controller.openCapture();
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await captureNamedScreenshot(mainWindow, "capture.png");
+      controller.cancelCapture();
+
+      controller.openAiSettings();
+      mainWindow.webContents.send("daily:snapshot", controller.snapshot());
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await captureNamedScreenshot(mainWindow, "ai-settings.png");
+    } else if (screenshotStep6 && controller) {
       controller.openAiSettings();
       controller.setMode("planning");
       if (controller.snapshot().planning.selectedRouteId) {
@@ -363,7 +428,14 @@ app.whenReady().then(async () => {
     exitCode = 1;
   }
 
-  if (verifyMinSize || takeScreenshot || screenshotStep4 || screenshotStep5 || screenshotStep6) {
+  if (
+    verifyMinSize ||
+    takeScreenshot ||
+    screenshotStep4 ||
+    screenshotStep5 ||
+    screenshotStep6 ||
+    screenshotStep7
+  ) {
     app.exit(exitCode);
     return;
   }

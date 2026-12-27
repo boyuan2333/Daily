@@ -91,6 +91,12 @@ async function dispatch(
         command.stepId as Id,
         command.direction,
       );
+    case "reorderStep":
+      return controller.reorderStep(
+        command.routeId as Id,
+        command.stepId as Id,
+        command.toIndex,
+      );
     case "createRoute":
       return controller.createRoute(command);
     case "seedDemo":

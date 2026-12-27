@@ -119,6 +119,31 @@ describe("DesktopAppController step-4 wiring", () => {
     expect(actions).toContain("打开笔记应用（拆分）");
   });
 
+  it("reorder_step_to_index_preserves_active_route_and_current_step", async () => {
+    const controller = memoryController();
+    await controller.load();
+    await controller.seedDemo();
+    const before = controller.snapshot();
+    const routeId = before.execution.activeRouteId!;
+    const currentStepId = before.execution.currentStepId!;
+    const lastId = controller.session.state.route(routeId).steps[2]!.id;
+
+    controller.setMode("planning");
+    controller.selectRoute(routeId);
+    controller.beginEditRoute();
+
+    const after = await controller.reorderStep(
+      routeId,
+      lastId,
+      0,
+      new Date("2026-12-14T10:02:00.000Z"),
+    );
+    expect(after.statusIsError).toBe(false);
+    expect(after.execution.activeRouteId).toBe(routeId);
+    expect(after.execution.currentStepId).toBe(currentStepId);
+    expect(controller.session.state.route(routeId).steps.map((step) => step.id)[0]).toBe(lastId);
+  });
+
   it("capture_does_not_change_execution_state_and_returns_to_same_mode", async () => {
     const controller = memoryController();
     await controller.load();

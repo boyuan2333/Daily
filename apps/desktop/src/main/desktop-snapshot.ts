@@ -72,7 +72,7 @@ export interface CaptureDto {
 
 export interface DesktopSnapshot {
   readonly shell: "electron-guide-planning";
-  readonly step: 6;
+  readonly step: 7;
   readonly mode: ShellMode;
   readonly statusMessage: string | null;
   readonly statusIsError: boolean;

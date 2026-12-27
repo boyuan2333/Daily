@@ -132,7 +132,7 @@ export class DesktopAppController {
     const guide = guidePresentationFrom(state);
     return {
       shell: "electron-guide-planning",
-      step: 6,
+      step: 7,
       mode: this.mode,
       statusMessage: this.statusMessage,
       statusIsError: this.statusIsError,
@@ -455,6 +455,48 @@ export class DesktopAppController {
     );
   }
 
+  /** Move a step to an absolute index; keeps ids and execution anchors. */
+  async reorderStep(
+    routeId: Id,
+    stepId: Id,
+    toIndex: number,
+    now: Date = new Date(),
+  ): Promise<DesktopSnapshot> {
+    const route = this.session.state.routes.find((item) => item.id === routeId);
+    if (!route) {
+      return this.fail("路线不存在。");
+    }
+    const fromIndex = route.steps.findIndex((step) => step.id === stepId);
+    if (fromIndex < 0) {
+      return this.fail("步骤不存在。");
+    }
+    if (!Number.isInteger(toIndex) || toIndex < 0 || toIndex >= route.steps.length) {
+      return this.fail("无法再移动。");
+    }
+    if (fromIndex === toIndex) {
+      return this.ok();
+    }
+    const ordered = [...route.steps];
+    const [moved] = ordered.splice(fromIndex, 1);
+    ordered.splice(toIndex, 0, moved!);
+    return this.saveRoute(
+      {
+        routeId,
+        title: route.title,
+        steps: ordered.map((step) => ({
+          id: step.id,
+          action: step.action,
+          completionStandard: step.completionStandard,
+          doNotDo: step.doNotDo,
+          fallbackAction: step.fallbackAction,
+          isCompleted: step.isCompleted,
+        })),
+      },
+      now,
+      { keepEditing: this.editing },
+    );
+  }
+
   async createRoute(input: CreateRouteInput): Promise<DesktopSnapshot> {
     const steps = this.toSteps(input.steps);
     const route = createRoute(input.title, steps);
@@ -574,7 +616,7 @@ export class DesktopAppController {
   async setAiInterventionEnabled(enabled: boolean): Promise<DesktopSnapshot> {
     const snap = await this.runSession(
       () => this.session.setAiInterventionEnabled(enabled),
-      enabled ? "已开启 AI 场务。" : "已关闭 AI 场务。",
+      enabled ? "已开启 AI 建议。" : "已关闭 AI 建议。",
     );
     if (!snap.statusIsError && enabled) {
       this.scheduleIntervention();
@@ -601,7 +643,7 @@ export class DesktopAppController {
       return this.fail(error instanceof Error ? error.message : String(error));
     }
     await this.refreshKeyPresence();
-    const snap = this.ok("已保存 API key。");
+    const snap = this.ok("已保存密钥。");
     if (this.session.state.aiInterventionEnabled) {
       this.scheduleIntervention();
       return this.snapshot();
@@ -616,14 +658,14 @@ export class DesktopAppController {
       return this.fail(error instanceof Error ? error.message : String(error));
     }
     await this.refreshKeyPresence();
-    return this.ok("已清除 API key。");
+    return this.ok("已清除密钥。");
   }
 
   async saveAiProviderConfig(endpoint: string, model: string): Promise<DesktopSnapshot> {
     const parsedEndpoint = parseAiEndpoint(endpoint);
     const parsedModel = parseAiModel(model);
     if (parsedEndpoint == null || parsedModel == null) {
-      return this.fail("端点或模型无效，未保存。");
+      return this.fail("服务地址或模型名称无效，未保存。");
     }
     const next = { endpoint: parsedEndpoint, model: parsedModel };
     try {
@@ -634,7 +676,7 @@ export class DesktopAppController {
       return this.fail(error instanceof Error ? error.message : String(error));
     }
     this.aiConfig = next;
-    return this.ok("已保存 AI 端点与模型。");
+    return this.ok("已保存服务地址与模型。");
   }
 
   /**

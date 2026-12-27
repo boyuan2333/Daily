@@ -10,6 +10,41 @@ if (!api) {
 
 /** @type {DesktopSnapshot | null} */
 let snapshot = null;
+let expandedStepId = null;
+let draggingStepId = null;
+let settingsFieldsFilled = false;
+
+const lifecycleLabel = {
+  Active: "进行中",
+  Paused: "已暂停",
+  Draft: "草稿",
+  Completed: "已完成",
+  Archived: "已归档",
+};
+
+const sectionLabel = {
+  Current: "进行中",
+  Paused: "已暂停",
+  Draft: "草稿",
+  Completed: "已完成",
+};
+
+const offDeviceFieldLabel = {
+  schemaVersion: "请求格式版本",
+  window: "当前介入时机",
+  "telemetry.minutesSinceLastCompletion": "距离上次完成过了多少分钟",
+  "telemetry.pauseOrDeferCountOnCurrentStep": "当前步骤被暂停或延后的次数",
+  "telemetry.editsSinceLastCompletionOnCurrentStep": "上次完成后，当前步骤被改过几次",
+  "telemetry.recentCompletionCount": "最近完成了几步",
+  "taskContext.routeTitle": "路线标题",
+  "taskContext.stepIndex": "当前是第几步",
+  "taskContext.stepCount": "路线一共几步",
+  "taskContext.actionText": "当前动作原文",
+  "taskContext.completionStandard": "完成标准",
+  "taskContext.doNotDo": "不要做的边界",
+  "taskContext.fallbackAction": "预设的备选动作",
+  "taskContext.justCompletedActionText": "刚刚完成的动作原文",
+};
 
 const els = {
   status: document.getElementById("status"),
@@ -22,6 +57,8 @@ const els = {
   captureText: document.getElementById("capture-text"),
   captureCancel: document.getElementById("capture-cancel"),
   captureSubmit: document.getElementById("capture-submit"),
+  aiSettingsOverlay: document.getElementById("ai-settings-overlay"),
+  aiSettingsSheet: document.querySelector("#ai-settings-overlay .settings-sheet"),
 };
 
 function escapeHtml(value) {
@@ -30,6 +67,14 @@ function escapeHtml(value) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function labelLifecycle(value) {
+  return lifecycleLabel[value] ?? value;
+}
+
+function labelSection(value) {
+  return sectionLabel[value] ?? value;
 }
 
 /**
@@ -42,16 +87,20 @@ function render(snap) {
 
   els.modeGuide.classList.toggle("selected", snap.mode === "guide");
   els.modePlanning.classList.toggle("selected", snap.mode === "planning");
+  els.modeGuide.setAttribute("aria-selected", snap.mode === "guide" ? "true" : "false");
+  els.modePlanning.setAttribute("aria-selected", snap.mode === "planning" ? "true" : "false");
 
   els.guideView.classList.toggle("hidden", snap.mode !== "guide");
   els.planningView.classList.toggle("hidden", snap.mode !== "planning");
   els.captureOverlay.classList.toggle("hidden", !snap.captureOpen);
+  els.aiSettingsOverlay.classList.toggle("hidden", !snap.aiSettingsOpen);
 
   if (snap.mode === "guide") {
     renderGuide(snap);
   } else {
     renderPlanning(snap);
   }
+  renderAiSettings(snap);
 }
 
 /**
@@ -61,12 +110,12 @@ function renderGuide(snap) {
   const g = snap.guide;
   if (g.screen === "NoActiveRoute") {
     els.guideView.innerHTML = `
-      <div class="guide-card" data-testid="guide-no-active">
+      <div class="guide-focus" data-testid="guide-no-active">
+        <p class="guide-kicker">引导</p>
         <h1>没有活动路线</h1>
-        <p class="guide-meta">进入规划准备一条路线，或先捕捉一个想法。</p>
+        <p class="guide-action">先准备一条路线，再回来继续。</p>
         <div class="guide-actions">
-          <button type="button" class="primary" data-action="to-planning">进入规划</button>
-          <button type="button" data-action="open-capture">捕捉</button>
+          <button type="button" class="btn btn-primary" data-action="to-planning">进入规划</button>
         </div>
       </div>`;
     return;
@@ -87,41 +136,38 @@ function renderGuide(snap) {
   }
   if (g.doNotDo) {
     fields.push(
-      `<div class="guide-field"><label>不要做</label><div>${escapeHtml(g.doNotDo)}</div></div>`,
+      `<div class="guide-field guide-boundary"><label>不要做</label><div>${escapeHtml(g.doNotDo)}</div></div>`,
     );
   }
 
   const actions = [];
   if (g.canCompleteCurrentStep) {
     actions.push(
-      `<button type="button" class="primary" data-action="complete">完成</button>`,
+      `<button type="button" class="btn btn-primary" data-action="complete">完成</button>`,
     );
   }
   if (g.canStartFallback) {
-    actions.push(`<button type="button" data-action="fallback">卡住了</button>`);
+    actions.push(`<button type="button" class="btn btn-secondary" data-action="fallback">卡住了</button>`);
   }
   if (g.canCompleteFallback) {
     actions.push(
-      `<button type="button" class="primary" data-action="complete-fallback">完成备选</button>`,
+      `<button type="button" class="btn btn-primary" data-action="complete-fallback">完成备选</button>`,
     );
   }
   if (g.canReturnFromBlocked) {
     actions.push(
-      `<button type="button" class="primary" data-action="return-blocked">回到这里</button>`,
+      `<button type="button" class="btn btn-primary" data-action="return-blocked">回到这里</button>`,
     );
   }
   if (g.canPause) {
-    actions.push(`<button type="button" data-action="pause">暂停</button>`);
-  }
-  if (g.canCapture) {
-    actions.push(`<button type="button" data-action="open-capture">捕捉</button>`);
+    actions.push(`<button type="button" class="btn btn-secondary" data-action="pause">暂停</button>`);
   }
 
   // Guide must never render ghost / pending-suggestion UI (§6.3).
   els.guideView.innerHTML = `
-    <div class="guide-card" data-testid="guide-current">
+    <div class="guide-focus" data-testid="guide-current">
+      <p class="guide-kicker">${escapeHtml(g.routeTitle ?? "")} · ${escapeHtml(g.stepProgress ?? "")}</p>
       <h1>${escapeHtml(heading)}</h1>
-      <div class="guide-meta">${escapeHtml(g.routeTitle ?? "")} · ${escapeHtml(g.stepProgress ?? "")}</div>
       <div class="guide-action" data-testid="guide-action">${escapeHtml(g.action ?? "（无动作文案）")}</div>
       ${fields.join("")}
       <div class="guide-actions">${actions.join("")}</div>
@@ -133,76 +179,83 @@ function renderGuide(snap) {
  */
 function renderPlanning(snap) {
   const p = snap.planning;
-  const listHtml =
-    p.destination === "Inbox"
-      ? renderInboxList(p)
-      : renderRouteList(p);
-
+  const listHtml = p.destination === "Inbox" ? renderInboxList(p) : renderRouteList(p);
   const detailHtml =
-    p.destination === "Inbox"
-      ? renderInboxDetail(p)
-      : renderRouteDetail(p, snap);
-
+    p.destination === "Inbox" ? renderInboxDetail(p) : renderRouteDetail(p, snap);
   const aiOn = !!snap.aiInterventionEnabled;
+
   els.planningView.innerHTML = `
-    <div class="dest-tabs">
-      <button type="button" data-action="dest-routes" class="${p.destination === "Routes" ? "selected" : ""}">路线</button>
-      <button type="button" data-action="dest-inbox" class="${p.destination === "Inbox" ? "selected" : ""}">收件箱</button>
-      <button type="button" data-action="create-route">新建路线</button>
-      <button type="button" data-action="toggle-ai" data-testid="ai-toggle" class="${aiOn ? "selected" : ""}" title="AI 场务默认关闭；关闭时不显示建议入口">
-        AI 场务：${aiOn ? "开" : "关"}
+    <div class="planning-toolbar">
+      <button type="button" class="nav-item ${p.destination === "Routes" ? "selected" : ""}" data-action="dest-routes">路线</button>
+      <button type="button" class="nav-item ${p.destination === "Inbox" ? "selected" : ""}" data-action="dest-inbox">收件箱</button>
+      <button type="button" class="btn btn-text" data-action="create-route">新建路线</button>
+      <span class="spacer"></span>
+      <button type="button" class="nav-item ${aiOn ? "selected" : ""}" data-action="toggle-ai" data-testid="ai-toggle" title="AI 建议默认关闭；关闭时不显示建议">
+        AI 建议：${aiOn ? "开" : "关"}
       </button>
-      <button type="button" data-action="open-ai-settings" data-testid="ai-settings-toggle">AI 设置</button>
+      <button type="button" class="btn btn-text" data-action="open-ai-settings" data-testid="ai-settings-toggle">建议设置</button>
     </div>
-    ${snap.aiSettingsOpen ? renderAiSettings(snap) : ""}
     <div class="planning-layout">
-      <aside class="panel" data-testid="planning-list">${listHtml}</aside>
-      <section class="panel" data-testid="planning-detail">${detailHtml}</section>
+      <aside class="rail" data-testid="planning-list">${listHtml}</aside>
+      <section class="stage" data-testid="planning-detail">${detailHtml}</section>
     </div>`;
 }
 
 /**
- * Key settings never echo a stored secret. The password field stays empty.
  * @param {DesktopSnapshot} snap
  */
 function renderAiSettings(snap) {
+  if (!snap.aiSettingsOpen) {
+    settingsFieldsFilled = false;
+    return;
+  }
   const keyState = snap.apiKeyConfigured ? "已保存密钥（不回显）" : "尚未保存密钥";
   const storage = snap.aiKeyStorageAvailable
-    ? "安全存储可用"
+    ? "本机安全存储可用"
     : "本机安全存储不可用，无法保存密钥";
   const fields = (snap.aiOffDeviceFields ?? [])
-    .map((field) => `<li>${escapeHtml(field)}</li>`)
+    .map((field) => `<li>${escapeHtml(offDeviceFieldLabel[field] ?? field)}</li>`)
     .join("");
-  return `
-    <section class="panel ai-settings" data-testid="ai-settings">
-      <h2>AI 设置</h2>
-      <p class="guide-meta">可选、默认关闭。密钥只进操作系统安全存储，不写入配置、数据库或日志。</p>
-      <p data-testid="ai-key-status">${escapeHtml(keyState)} · ${escapeHtml(storage)}</p>
+
+  if (!settingsFieldsFilled) {
+    els.aiSettingsSheet.innerHTML = `
+      <h2>AI 建议设置</h2>
+      <p class="hint">可选，默认关闭。关闭或连不上时，引导和规划照常可用。密钥只进本机安全存储。</p>
+      <p class="meta" data-testid="ai-key-status">${escapeHtml(keyState)} · ${escapeHtml(storage)}</p>
       <div class="field-grid">
-        <label>API key（保存后不回显）
+        <label>访问密钥（保存后不回显）
           <input id="ai-key-input" data-testid="ai-key-input" type="password" autocomplete="off" value="" placeholder="输入新密钥以设置或替换" />
         </label>
-        <label>端点
+        <label>服务地址
           <input id="ai-endpoint-input" data-testid="ai-endpoint-input" value="${escapeHtml(snap.aiEndpoint ?? "")}" />
         </label>
-        <label>模型
+        <label>模型名称
           <input id="ai-model-input" data-testid="ai-model-input" value="${escapeHtml(snap.aiModel ?? "")}" />
         </label>
       </div>
       <div class="guide-actions">
-        <button type="button" class="primary" data-action="save-api-key">保存密钥</button>
-        <button type="button" data-action="clear-api-key">清除密钥</button>
-        <button type="button" data-action="save-ai-config">保存端点与模型</button>
-        <button type="button" data-action="close-ai-settings">关闭</button>
+        <button type="button" class="btn btn-primary" data-action="save-api-key">保存密钥</button>
+        <button type="button" class="btn btn-secondary" data-action="save-ai-config">保存地址与模型</button>
+        <button type="button" class="btn btn-text" data-action="clear-api-key">清除密钥</button>
+        <button type="button" class="btn btn-text" data-action="close-ai-settings">关闭</button>
       </div>
-      <p class="ghost-hint">开启后一次请求可能离开本机的字段：</p>
-      <ul class="ai-fields">${fields}</ul>
-    </section>`;
+      <details class="disclosure">
+        <summary>开启后，一次请求可能带上这些内容</summary>
+        <ul class="ai-fields">${fields}</ul>
+      </details>`;
+    settingsFieldsFilled = true;
+    return;
+  }
+
+  const status = els.aiSettingsSheet.querySelector("[data-testid='ai-key-status']");
+  if (status) {
+    status.textContent = `${keyState} · ${storage}`;
+  }
 }
 
 function renderRouteList(p) {
   if (!p.routeSections.length) {
-    return `<p>还没有路线。可新建一条草稿。</p>`;
+    return `<p class="meta">还没有路线。可新建一条草稿。</p>`;
   }
   return p.routeSections
     .map((section) => {
@@ -210,13 +263,13 @@ function renderRouteList(p) {
         .map((item) => {
           const selected = item.id === p.selectedRouteId ? "selected" : "";
           return `
-            <button type="button" class="list-button ${selected}" data-action="select-route" data-id="${escapeHtml(item.id)}">
+            <button type="button" class="list-row ${selected}" data-action="select-route" data-id="${escapeHtml(item.id)}">
               <div class="title">${escapeHtml(item.title)}</div>
-              <div class="sub">${escapeHtml(item.lifecycle)} · ${escapeHtml(item.progressText)} · ${escapeHtml(item.nextAction)}</div>
+              <div class="sub">${escapeHtml(labelLifecycle(item.lifecycle))} · ${escapeHtml(item.progressText)} · ${escapeHtml(item.nextAction)}</div>
             </button>`;
         })
         .join("");
-      return `<div class="route-section"><h3>${escapeHtml(section.title)}</h3>${items}</div>`;
+      return `<div class="route-section"><div class="section-label">${escapeHtml(labelSection(section.title))}</div>${items}</div>`;
     })
     .join("");
 }
@@ -226,7 +279,7 @@ function renderInboxList(p) {
     .map((filter) => {
       const label =
         filter === "All" ? "全部" : filter === "Unorganized" ? "未整理" : "已整理";
-      return `<button type="button" data-action="inbox-filter" data-filter="${filter}" class="${p.inboxFilter === filter ? "selected" : ""}">${label}</button>`;
+      return `<button type="button" class="nav-item ${p.inboxFilter === filter ? "selected" : ""}" data-action="inbox-filter" data-filter="${filter}">${label}</button>`;
     })
     .join("");
 
@@ -235,21 +288,21 @@ function renderInboxList(p) {
         .map((capture) => {
           const selected = capture.id === p.selectedCaptureId ? "selected" : "";
           return `
-            <button type="button" class="list-button ${selected}" data-action="select-capture" data-id="${escapeHtml(capture.id)}">
+            <button type="button" class="list-row ${selected}" data-action="select-capture" data-id="${escapeHtml(capture.id)}">
               <div class="title">${escapeHtml(capture.displayText)}</div>
               <div class="sub">${escapeHtml(capture.capturedAt)}</div>
             </button>`;
         })
         .join("")
-    : `<p>收件箱为空。</p>`;
+    : `<p class="meta">收件箱为空。</p>`;
 
-  return `<div class="filter-tabs">${filters}</div>${items}`;
+  return `<div class="planning-toolbar">${filters}</div>${items}`;
 }
 
 function renderInboxDetail(p) {
   const capture = p.inbox.find((item) => item.id === p.selectedCaptureId);
   if (!capture) {
-    return `<h2>收件箱</h2><p>选择一条想法查看。</p>`;
+    return `<h2>收件箱</h2><p class="meta">选择一条想法查看。</p>`;
   }
   return `
     <h2>收件箱详情</h2>
@@ -265,29 +318,12 @@ function renderInboxDetail(p) {
 function renderRouteDetail(p, snap) {
   const detail = p.routeDetail;
   if (!detail) {
-    return `<h2>路线详情</h2><p>选择一条路线查看步骤。</p>`;
+    return `<h2>路线详情</h2><p class="meta">选择一条路线查看步骤。</p>`;
   }
 
   if (p.editing) {
     const stepEditors = detail.steps
-      .map((step, index) => {
-        return `
-          <div class="step-row" data-step-id="${escapeHtml(step.id)}">
-            <strong>步骤 ${index + 1}${step.isCompleted ? "（已完成）" : ""}</strong>
-            <div class="field-grid">
-              <label>动作<input data-field="action" value="${escapeHtml(step.action)}" ${step.isCompleted ? "readonly" : ""} /></label>
-              <label>完成标准<input data-field="completionStandard" value="${escapeHtml(step.completionStandard)}" ${step.isCompleted ? "readonly" : ""} /></label>
-              <label>不要做<input data-field="doNotDo" value="${escapeHtml(step.doNotDo)}" ${step.isCompleted ? "readonly" : ""} /></label>
-              <label>备选<input data-field="fallbackAction" value="${escapeHtml(step.fallbackAction ?? "")}" ${step.isCompleted ? "readonly" : ""} /></label>
-              <input type="hidden" data-field="isCompleted" value="${step.isCompleted ? "1" : "0"}" />
-            </div>
-            <div class="step-tools">
-              <button type="button" data-action="move-up" data-id="${escapeHtml(step.id)}" ${index === 0 ? "disabled" : ""}>上移</button>
-              <button type="button" data-action="move-down" data-id="${escapeHtml(step.id)}" ${index === detail.steps.length - 1 ? "disabled" : ""}>下移</button>
-              <button type="button" data-action="split-step" data-id="${escapeHtml(step.id)}" ${step.isCompleted ? "disabled" : ""}>拆分</button>
-            </div>
-          </div>`;
-      })
+      .map((step, index) => renderStepCard(step, index, detail, true))
       .join("");
 
     return `
@@ -295,43 +331,74 @@ function renderRouteDetail(p, snap) {
       <div class="field-grid">
         <label>标题<input id="edit-title" value="${escapeHtml(detail.title)}" /></label>
       </div>
-      ${stepEditors}
+      <div class="step-list" data-reorder-list>${stepEditors}</div>
       <div class="guide-actions">
-        <button type="button" class="primary" data-action="save-route" data-id="${escapeHtml(detail.id)}">保存</button>
-        <button type="button" data-action="cancel-edit">取消</button>
+        <button type="button" class="btn btn-primary" data-action="save-route" data-id="${escapeHtml(detail.id)}">保存</button>
+        <button type="button" class="btn btn-text" data-action="cancel-edit">取消</button>
       </div>
       ${renderGhostRegion(detail, snap)}`;
   }
 
   const steps = detail.steps
-    .map((step, index) => {
-      const current = detail.currentStepId === step.id;
-      const classes = ["step-row", step.isCompleted ? "done" : "", current ? "current" : ""]
-        .filter(Boolean)
-        .join(" ");
-      return `
-        <div class="${classes}">
-          <strong>${index + 1}. ${escapeHtml(step.action)}${current ? " ← 当前" : ""}${step.isCompleted ? " ✓" : ""}</strong>
-          <div class="sub">完成：${escapeHtml(step.completionStandard)}</div>
-          <div class="sub">不要：${escapeHtml(step.doNotDo)}</div>
-        </div>`;
-    })
+    .map((step, index) => renderStepCard(step, index, detail, false))
     .join("");
 
   return `
     <h2 data-testid="route-detail-title">${escapeHtml(detail.title)}</h2>
-    <p class="guide-meta">${escapeHtml(detail.lifecycle)} · ${detail.steps.length} 步</p>
-    ${steps}
+    <p class="meta">${escapeHtml(labelLifecycle(detail.lifecycle))} · ${detail.steps.length} 步</p>
+    <div class="step-list">${steps}</div>
     <div class="guide-actions">
-      ${detail.canActivate ? `<button type="button" class="primary" data-action="activate">激活并引导</button>` : ""}
-      <button type="button" data-action="begin-edit">编辑 / 拆分 / 重排</button>
+      ${detail.canActivate ? `<button type="button" class="btn btn-primary" data-action="activate">激活并引导</button>` : ""}
+      <button type="button" class="btn btn-secondary" data-action="begin-edit">编辑</button>
     </div>
     ${renderGhostRegion(detail, snap)}`;
 }
 
+function renderStepCard(step, index, detail, editing) {
+  const current = detail.currentStepId === step.id;
+  const expanded =
+    expandedStepId === ""
+      ? false
+      : expandedStepId === step.id || (expandedStepId == null && current);
+  const classes = [
+    "step-card",
+    step.isCompleted ? "done" : "",
+    current ? "current" : "",
+    expanded ? "expanded" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const detailBody = editing
+    ? `
+        <div class="field-grid">
+          <label>动作<input data-field="action" value="${escapeHtml(step.action)}" ${step.isCompleted ? "readonly" : ""} /></label>
+          <label>完成标准<input data-field="completionStandard" value="${escapeHtml(step.completionStandard)}" ${step.isCompleted ? "readonly" : ""} /></label>
+          <label>不要做<input data-field="doNotDo" value="${escapeHtml(step.doNotDo)}" ${step.isCompleted ? "readonly" : ""} /></label>
+          <label>备选<input data-field="fallbackAction" value="${escapeHtml(step.fallbackAction ?? "")}" ${step.isCompleted ? "readonly" : ""} /></label>
+          <input type="hidden" data-field="isCompleted" value="${step.isCompleted ? "1" : "0"}" />
+        </div>
+        <div class="step-tools">
+          <button type="button" class="btn btn-text" data-action="move-up" data-id="${escapeHtml(step.id)}" ${index === 0 ? "disabled" : ""}>上移</button>
+          <button type="button" class="btn btn-text" data-action="move-down" data-id="${escapeHtml(step.id)}" ${index === detail.steps.length - 1 ? "disabled" : ""}>下移</button>
+          <button type="button" class="btn btn-secondary" data-action="split-step" data-id="${escapeHtml(step.id)}" ${step.isCompleted ? "disabled" : ""}>拆分</button>
+        </div>`
+    : `
+        <p class="meta">完成：${escapeHtml(step.completionStandard)}</p>
+        <p class="meta">不要：${escapeHtml(step.doNotDo)}</p>`;
+
+  return `
+    <article class="${classes}" data-step-id="${escapeHtml(step.id)}" ${editing ? 'draggable="true"' : ""}>
+      <button type="button" class="step-head" data-action="toggle-step" data-id="${escapeHtml(step.id)}">
+        ${editing ? `<span class="drag-handle" aria-hidden="true">⋮⋮</span>` : ""}
+        <span class="step-index">${index + 1}</span>
+        <span class="step-title">${escapeHtml(step.action)}${current ? " · 当前" : ""}${step.isCompleted ? " · 完成" : ""}</span>
+      </button>
+      <div class="step-detail"><div class="step-detail-inner">${detailBody}</div></div>
+    </article>`;
+}
+
 /**
- * Single ghost region on planning route detail (§6.10).
- * Hidden when AI is off even if pending suggestions exist (§6.1).
  * @param {NonNullable<DesktopSnapshot["planning"]["routeDetail"]>} detail
  * @param {DesktopSnapshot} snap
  */
@@ -343,14 +410,14 @@ function renderGhostRegion(detail, snap) {
   const items = detail.ghost.items
     .map((item) => {
       const adopt = item.canAdopt
-        ? `<button type="button" class="primary" data-action="adopt-suggestion" data-id="${escapeHtml(item.suggestionId)}">采纳</button>`
+        ? `<button type="button" class="btn btn-secondary" data-action="adopt-suggestion" data-id="${escapeHtml(item.suggestionId)}">采纳</button>`
         : "";
       return `
         <div class="ghost-item" data-testid="ghost-item" data-kind="${escapeHtml(item.kind)}">
           <div class="ghost-summary">${escapeHtml(item.summary)}</div>
           <div class="ghost-actions">
             ${adopt}
-            <button type="button" data-action="strike-suggestion" data-id="${escapeHtml(item.suggestionId)}">划掉</button>
+            <button type="button" class="btn btn-text" data-action="strike-suggestion" data-id="${escapeHtml(item.suggestionId)}">划掉</button>
           </div>
         </div>`;
     })
@@ -398,6 +465,9 @@ document.body.addEventListener("click", async (event) => {
     case "open-capture":
       await invoke({ type: "openCapture" });
       break;
+    case "cancel-capture":
+      await invoke({ type: "cancelCapture" });
+      break;
     case "complete":
       await invoke({ type: "completeCurrentStep" });
       break;
@@ -426,6 +496,7 @@ document.body.addEventListener("click", async (event) => {
       });
       break;
     case "select-route":
+      expandedStepId = null;
       await invoke({ type: "selectRoute", routeId: id });
       break;
     case "select-capture":
@@ -435,11 +506,24 @@ document.body.addEventListener("click", async (event) => {
       await invoke({ type: "activateSelectedRoute" });
       break;
     case "begin-edit":
+      expandedStepId = snapshot?.planning.routeDetail?.currentStepId ?? snapshot?.planning.routeDetail?.steps[0]?.id ?? null;
       await invoke({ type: "beginEditRoute" });
       break;
     case "cancel-edit":
+      expandedStepId = null;
       await invoke({ type: "cancelEditRoute" });
       break;
+    case "toggle-step": {
+      const detail = snapshot?.planning.routeDetail;
+      const current = detail?.currentStepId === id;
+      const open =
+        expandedStepId === id || (expandedStepId == null && current);
+      expandedStepId = open ? "" : id;
+      if (snapshot) {
+        render(snapshot);
+      }
+      break;
+    }
     case "split-step":
       await invoke({
         type: "splitStep",
@@ -467,7 +551,7 @@ document.body.addEventListener("click", async (event) => {
       const title = /** @type {HTMLInputElement} */ (
         document.getElementById("edit-title")
       ).value;
-      const stepRows = [...document.querySelectorAll(".step-row[data-step-id]")];
+      const stepRows = [...document.querySelectorAll(".step-card[data-step-id]")];
       const steps = stepRows.map((row) => {
         const read = (field) =>
           /** @type {HTMLInputElement} */ (row.querySelector(`[data-field="${field}"]`))
@@ -542,6 +626,62 @@ document.body.addEventListener("click", async (event) => {
     default:
       break;
   }
+});
+
+document.body.addEventListener("dragstart", (event) => {
+  const card = event.target instanceof HTMLElement ? event.target.closest(".step-card[draggable='true']") : null;
+  if (!(card instanceof HTMLElement) || !event.dataTransfer) {
+    return;
+  }
+  draggingStepId = card.getAttribute("data-step-id");
+  card.classList.add("dragging");
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", draggingStepId ?? "");
+});
+
+document.body.addEventListener("dragover", (event) => {
+  const card = event.target instanceof HTMLElement ? event.target.closest(".step-card[data-step-id]") : null;
+  if (!(card instanceof HTMLElement) || !draggingStepId) {
+    return;
+  }
+  event.preventDefault();
+  document.querySelectorAll(".step-card.drop-slot").forEach((node) => node.classList.remove("drop-slot"));
+  if (card.getAttribute("data-step-id") !== draggingStepId) {
+    card.classList.add("drop-slot");
+  }
+});
+
+document.body.addEventListener("drop", async (event) => {
+  const card = event.target instanceof HTMLElement ? event.target.closest(".step-card[data-step-id]") : null;
+  document.querySelectorAll(".step-card.drop-slot, .step-card.dragging").forEach((node) => {
+    node.classList.remove("drop-slot", "dragging");
+  });
+  if (!(card instanceof HTMLElement) || !draggingStepId || !snapshot?.planning.routeDetail) {
+    draggingStepId = null;
+    return;
+  }
+  event.preventDefault();
+  const targetId = card.getAttribute("data-step-id");
+  const steps = snapshot.planning.routeDetail.steps;
+  const toIndex = steps.findIndex((step) => step.id === targetId);
+  const fromId = draggingStepId;
+  draggingStepId = null;
+  if (toIndex < 0 || fromId === targetId) {
+    return;
+  }
+  await invoke({
+    type: "reorderStep",
+    routeId: snapshot.planning.routeDetail.id,
+    stepId: fromId,
+    toIndex,
+  });
+});
+
+document.body.addEventListener("dragend", () => {
+  document.querySelectorAll(".step-card.drop-slot, .step-card.dragging").forEach((node) => {
+    node.classList.remove("drop-slot", "dragging");
+  });
+  draggingStepId = null;
 });
 
 api.onSnapshot((snap) => render(snap));

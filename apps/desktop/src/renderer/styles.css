@@ -586,9 +586,76 @@ details.disclosure summary {
 }
 
 @media (max-width: 720px) {
-  .planning-layout {
+  html:not([data-layout]) .planning-layout {
     grid-template-columns: 1fr;
   }
+}
+
+html[data-layout="compact"] #planning-view,
+html[data-layout="sequential"] #planning-view {
+  padding: 12px 12px 10px;
+}
+
+html[data-layout="compact"] .planning-layout,
+html[data-layout="sequential"] .planning-layout {
+  grid-template-columns: 1fr;
+}
+
+html[data-layout="compact"] .stage,
+html[data-layout="sequential"] .stage,
+html[data-layout="sequential"] .rail {
+  padding: 14px 12px;
+}
+
+html[data-layout="sequential"] #planning-view.seq-list .stage,
+html[data-layout="sequential"] #planning-view.seq-detail .rail {
+  display: none;
+}
+
+html[data-layout="sequential"] .overlay {
+  justify-items: stretch;
+}
+
+html[data-layout="sequential"] .sheet {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  max-height: 100%;
+  border-radius: 0;
+}
+
+html[data-layout="compact"] .capture-sheet,
+html[data-layout="compact"] .settings-sheet {
+  width: min(100%, calc(100vw - 24px));
+}
+
+html[data-layout="sequential"] #guide-view {
+  padding: 20px 12px;
+  place-items: start stretch;
+}
+
+html[data-layout="sequential"] .guide-action {
+  font-size: 22px;
+}
+
+html[data-layout="compact"] .ghost-region,
+html[data-layout="sequential"] .ghost-region,
+html[data-layout="compact"] .ghost-summary,
+html[data-layout="sequential"] .ghost-summary,
+html[data-layout="compact"] .ghost-item,
+html[data-layout="sequential"] .ghost-item {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+html[data-layout="sequential"] .planning-toolbar .spacer {
+  display: none;
+}
+
+html[data-layout="sequential"] .step-tools,
+html[data-layout="sequential"] .ghost-actions {
+  width: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {

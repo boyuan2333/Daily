@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Linux cloud acceptance for roadmap step 7:
-# Direction C visual screenshots for planning, guide, capture, and AI settings.
+# Linux cloud acceptance for roadmap step 8:
+# 720/390/320 rearrange, plus step-7 desktop screenshots and prior renderer checks.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_ROOT="$(cd "$ROOT/../.." && pwd)"
-ARTIFACT_DIR="${DAILY_DESKTOP_ARTIFACT_DIR:-/tmp/daily-desktop-step7}"
+ARTIFACT_DIR="${DAILY_DESKTOP_ARTIFACT_DIR:-/tmp/daily-desktop-step8}"
 DISPLAY_NUM="${DAILY_XVFB_DISPLAY:-99}"
 
 mkdir -p "$ARTIFACT_DIR"
@@ -111,6 +111,26 @@ fi
 echo "drag-gap drop check passed"
 cat "$ARTIFACT_DIR/check-drag-gap.log" || true
 
+timeout 60s npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --check-narrow-layout --ghost-demo \
+  --password-store=gnome-libsecret \
+  --user-data-dir="$USER_DATA" \
+  >"$ARTIFACT_DIR/check-narrow-layout.log" 2>&1
+NARROW_STATUS=$?
+if [[ "$NARROW_STATUS" -ne 0 ]]; then
+  echo "narrow-layout check failed" >&2
+  cat "$ARTIFACT_DIR/check-narrow-layout.log" >&2 || true
+  exit "$NARROW_STATUS"
+fi
+echo "narrow-layout check passed"
+cat "$ARTIFACT_DIR/check-narrow-layout.log" || true
+
+STEP8_USER_DATA="$ARTIFACT_DIR/user-data-step8"
+mkdir -p "$STEP8_USER_DATA"
+timeout 90s npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --screenshot-step8 --ghost-demo \
+  --password-store=gnome-libsecret \
+  --user-data-dir="$STEP8_USER_DATA" \
+  >"$ARTIFACT_DIR/screenshot-step8.log" 2>&1
+
 timeout 45s npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --screenshot-step7 --demo-seed \
   --password-store=gnome-libsecret \
   --user-data-dir="$USER_DATA" \
@@ -157,6 +177,24 @@ for name in (
     "guide.png",
     "capture.png",
     "ai-settings.png",
+    "720-planning.png",
+    "720-planning-detail.png",
+    "720-planning-edit.png",
+    "720-guide.png",
+    "720-capture.png",
+    "720-ai-settings.png",
+    "390-planning.png",
+    "390-planning-detail.png",
+    "390-planning-edit.png",
+    "390-guide.png",
+    "390-capture.png",
+    "390-ai-settings.png",
+    "320-planning.png",
+    "320-planning-detail.png",
+    "320-planning-edit.png",
+    "320-guide.png",
+    "320-capture.png",
+    "320-ai-settings.png",
 ):
     path = artifact / name
     if not path.exists() or path.stat().st_size == 0:

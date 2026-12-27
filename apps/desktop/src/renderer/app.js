@@ -13,6 +13,42 @@ let snapshot = null;
 let expandedStepId = null;
 let draggingStepId = null;
 let settingsFieldsFilled = false;
+let sequentialDetailOpen = false;
+
+/** @param {number} width */
+function layoutBand(width) {
+  if (!Number.isFinite(width) || width > 720) {
+    return "desktop";
+  }
+  if (width > 390) {
+    return "compact";
+  }
+  return "sequential";
+}
+
+function currentLayoutWidth() {
+  const injected = Number(document.documentElement.dataset.effectiveWidth);
+  if (Number.isFinite(injected) && injected > 0) {
+    return injected;
+  }
+  return window.innerWidth;
+}
+
+function applyLayoutBand() {
+  const band = layoutBand(currentLayoutWidth());
+  document.documentElement.dataset.layout = band;
+  applySequentialPane();
+}
+
+function applySequentialPane() {
+  const sequential = document.documentElement.dataset.layout === "sequential";
+  const hasDetail = !!(
+    snapshot?.planning.routeDetail || snapshot?.planning.selectedCaptureId
+  );
+  const showDetail = sequential && sequentialDetailOpen && hasDetail;
+  els.planningView.classList.toggle("seq-list", sequential && !showDetail);
+  els.planningView.classList.toggle("seq-detail", sequential && showDetail);
+}
 
 const lifecycleLabel = {
   Active: "进行中",
@@ -95,6 +131,8 @@ function render(snap) {
   els.captureOverlay.classList.toggle("hidden", !snap.captureOpen);
   els.aiSettingsOverlay.classList.toggle("hidden", !snap.aiSettingsOpen);
 
+  applyLayoutBand();
+
   if (snap.mode === "guide") {
     renderGuide(snap);
   } else {
@@ -103,6 +141,7 @@ function render(snap) {
     if (draft && snap.planning.editing && snap.planning.routeDetail?.id === draft.routeId) {
       restoreEditDraft(draft);
     }
+    applySequentialPane();
   }
   renderAiSettings(snap);
 }
@@ -221,9 +260,16 @@ function renderPlanning(snap) {
   const detailHtml =
     p.destination === "Inbox" ? renderInboxDetail(p) : renderRouteDetail(p, snap);
   const aiOn = !!snap.aiInterventionEnabled;
+  const sequentialBack =
+    document.documentElement.dataset.layout === "sequential" &&
+    sequentialDetailOpen &&
+    !!(p.routeDetail || p.selectedCaptureId)
+      ? `<button type="button" class="btn btn-text" data-action="layout-back" data-testid="layout-back">返回列表</button>`
+      : "";
 
   els.planningView.innerHTML = `
     <div class="planning-toolbar">
+      ${sequentialBack}
       <button type="button" class="nav-item ${p.destination === "Routes" ? "selected" : ""}" data-action="dest-routes">路线</button>
       <button type="button" class="nav-item ${p.destination === "Inbox" ? "selected" : ""}" data-action="dest-inbox">收件箱</button>
       <button type="button" class="btn btn-text" data-action="create-route">新建路线</button>
@@ -535,15 +581,24 @@ document.body.addEventListener("click", async (event) => {
       break;
     case "select-route":
       expandedStepId = null;
+      sequentialDetailOpen = true;
       await invoke({ type: "selectRoute", routeId: id });
       break;
     case "select-capture":
+      sequentialDetailOpen = true;
       await invoke({ type: "selectCapture", captureId: id });
+      break;
+    case "layout-back":
+      sequentialDetailOpen = false;
+      if (snapshot) {
+        render(snapshot);
+      }
       break;
     case "activate":
       await invoke({ type: "activateSelectedRoute" });
       break;
     case "begin-edit":
+      sequentialDetailOpen = true;
       expandedStepId = snapshot?.planning.routeDetail?.currentStepId ?? snapshot?.planning.routeDetail?.steps[0]?.id ?? null;
       await invoke({ type: "beginEditRoute" });
       break;
@@ -607,6 +662,7 @@ document.body.addEventListener("click", async (event) => {
       break;
     }
     case "create-route":
+      sequentialDetailOpen = true;
       await invoke({
         type: "createRoute",
         title: "新草稿路线",
@@ -752,6 +808,15 @@ document.body.addEventListener("dragend", () => {
   draggingStepId = null;
 });
 
+window.addEventListener("resize", () => {
+  if (snapshot) {
+    render(snapshot);
+  } else {
+    applyLayoutBand();
+  }
+});
+
 api.onSnapshot((snap) => render(snap));
 
 api.getSnapshot().then((snap) => render(snap));
+applyLayoutBand();

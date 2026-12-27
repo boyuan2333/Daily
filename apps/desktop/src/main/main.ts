@@ -18,6 +18,7 @@ import {
   MIN_PHYSICAL_WIDTH,
   minWindowSizeDip,
 } from "./window-size.js";
+import { layoutBand } from "./layout-width.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rendererIndex = path.join(__dirname, "../renderer/index.html");
@@ -31,15 +32,20 @@ const screenshotStep6 = argv.includes("--screenshot-step6");
 const screenshotStep7 = argv.includes("--screenshot-step7");
 const checkEditDrafts = argv.includes("--check-edit-drafts");
 const checkDragGap = argv.includes("--check-drag-gap");
+const screenshotStep8 = argv.includes("--screenshot-step8");
+const checkNarrowLayout = argv.includes("--check-narrow-layout");
 const demoSeed =
   argv.includes("--demo-seed") ||
   screenshotStep4 ||
   screenshotStep5 ||
   screenshotStep6 ||
   screenshotStep7 ||
+  screenshotStep8 ||
   checkEditDrafts ||
-  checkDragGap;
-const ghostDemoSeed = argv.includes("--ghost-demo") || screenshotStep5;
+  checkDragGap ||
+  checkNarrowLayout;
+const ghostDemoSeed =
+  argv.includes("--ghost-demo") || screenshotStep5 || screenshotStep8 || checkNarrowLayout;
 const initialModeArg = argv.find((item) => item.startsWith("--ui-mode="));
 const initialMode =
   initialModeArg?.slice("--ui-mode=".length) === "planning" ? "planning" : "guide";
@@ -87,7 +93,10 @@ function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: Math.max(960, min.width),
     // Taller default so planning ghost region stays in-frame for step-5 screenshots.
-    height: Math.max(screenshotStep5 || screenshotStep6 || screenshotStep7 ? 960 : 680, min.height),
+    height: Math.max(
+      screenshotStep5 || screenshotStep6 || screenshotStep7 || screenshotStep8 ? 960 : 680,
+      min.height,
+    ),
     minWidth: min.width,
     minHeight: min.height,
     show: false,
@@ -222,6 +231,226 @@ async function captureNamedScreenshot(
   } catch (error) {
     // eslint-disable-next-line no-console
     console.warn("capturePage failed; prefer scripts/verify-linux.sh X11 import", error);
+  }
+}
+
+/**
+ * Test-only effective width. Product min stays 480×320 physical on normal launches.
+ * 390 and 320 sit below that floor at scale 1, so the harness lowers minSize only here.
+ */
+async function applyTestLayoutWidth(win: BrowserWindow, width: number): Promise<void> {
+  const min = win.getMinimumSize();
+  win.setMinimumSize(Math.min(width, min[0] ?? width), min[1] ?? 320);
+  win.setContentSize(width, 960);
+  await win.webContents.executeJavaScript(`
+    document.documentElement.dataset.effectiveWidth = ${JSON.stringify(String(width))};
+    window.dispatchEvent(new Event("resize"));
+  `);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+}
+
+type LayoutProbe = {
+  width: number;
+  layout: string | null;
+  columns: string;
+  railVisible: boolean;
+  stageVisible: boolean;
+  overflowX: boolean;
+  ghostClipped: boolean;
+  guideActionCount: number;
+  guideHasGhost: boolean;
+  editTitle: string | null;
+};
+
+async function probeLayout(win: BrowserWindow, width: number): Promise<LayoutProbe> {
+  return (await win.webContents.executeJavaScript(`
+    (() => {
+      const layout = document.querySelector(".planning-layout");
+      const rail = document.querySelector("[data-testid='planning-list']");
+      const stage = document.querySelector("[data-testid='planning-detail']");
+      const ghost = document.querySelector("[data-testid='ghost-region']");
+      const guideAction = document.querySelector("[data-testid='guide-action']");
+      const title = document.getElementById("edit-title");
+      const railBox = rail instanceof HTMLElement ? rail.getBoundingClientRect() : null;
+      const stageBox = stage instanceof HTMLElement ? stage.getBoundingClientRect() : null;
+      const ghostBox = ghost instanceof HTMLElement ? ghost.getBoundingClientRect() : null;
+      const visible = (box) => !!box && box.width > 0 && box.height > 0;
+      return {
+        width: ${width},
+        layout: document.documentElement.dataset.layout || null,
+        columns: layout ? getComputedStyle(layout).gridTemplateColumns : "",
+        railVisible: visible(railBox),
+        stageVisible: visible(stageBox),
+        overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+        ghostClipped: !!(ghostBox && (ghostBox.right > window.innerWidth + 1 || ghostBox.left < -1)),
+        guideActionCount: document.querySelectorAll("[data-testid='guide-action']").length,
+        guideHasGhost: !!document.querySelector("#guide-view [data-testid='ghost-region'], #guide-view .ghost-region"),
+        editTitle: title instanceof HTMLInputElement ? title.value : null,
+      };
+    })()
+  `)) as LayoutProbe;
+}
+
+async function runNarrowLayoutCheck(
+  win: BrowserWindow,
+  appController: DesktopAppController,
+): Promise<number> {
+  const probes: Record<string, LayoutProbe> = {};
+
+  appController.setMode("planning");
+  const routeId =
+    appController.snapshot().planning.selectedRouteId ??
+    appController.snapshot().execution.activeRouteId;
+  if (routeId) {
+    appController.selectRoute(routeId);
+  }
+  win.webContents.send("daily:snapshot", appController.snapshot());
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
+  await applyTestLayoutWidth(win, 960);
+  probes.desktop = await probeLayout(win, 960);
+
+  await applyTestLayoutWidth(win, 720);
+  probes.compact = await probeLayout(win, 720);
+
+  for (const width of [390, 320] as const) {
+    await applyTestLayoutWidth(win, width);
+    await win.webContents.executeJavaScript(`
+      (() => {
+        const back = document.querySelector("[data-action='layout-back']");
+        if (back instanceof HTMLElement) back.click();
+      })()
+    `);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    probes[`list-${width}`] = await probeLayout(win, width);
+    await win.webContents.executeJavaScript(`
+      (() => {
+        const row = document.querySelector("[data-action='select-route']");
+        if (row instanceof HTMLElement) row.click();
+      })()
+    `);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    probes[`detail-${width}`] = await probeLayout(win, width);
+  }
+
+  appController.beginEditRoute();
+  win.webContents.send("daily:snapshot", appController.snapshot());
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  await applyTestLayoutWidth(win, 320);
+  const marker = `窄窗草稿-${Date.now()}`;
+  await win.webContents.executeJavaScript(`
+    (() => {
+      const title = document.getElementById("edit-title");
+      if (title instanceof HTMLInputElement) title.value = ${JSON.stringify(marker)};
+      const toggle = document.querySelector("[data-action='toggle-step']");
+      if (toggle instanceof HTMLElement) toggle.click();
+    })()
+  `);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  probes.edit320 = await probeLayout(win, 320);
+
+  appController.cancelEditRoute();
+  appController.setMode("guide");
+  win.webContents.send("daily:snapshot", appController.snapshot());
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  await applyTestLayoutWidth(win, 320);
+  probes.guide320 = await probeLayout(win, 320);
+
+  const desktopCols = probes.desktop.columns.trim().split(/\s+/).filter(Boolean);
+  const compactCols = probes.compact.columns.trim().split(/\s+/).filter(Boolean);
+  const assertions = {
+    desktopBand: probes.desktop.layout === layoutBand(960) && desktopCols.length >= 2,
+    desktopBothPanes: probes.desktop.railVisible && probes.desktop.stageVisible,
+    compactBand: probes.compact.layout === layoutBand(720) && compactCols.length === 1,
+    compactStacked: probes.compact.railVisible && probes.compact.stageVisible,
+    sequentialList390: probes["list-390"]?.layout === "sequential" && probes["list-390"]?.railVisible && !probes["list-390"]?.stageVisible,
+    sequentialDetail390: probes["detail-390"]?.stageVisible && !probes["detail-390"]?.railVisible,
+    sequentialList320: probes["list-320"]?.layout === "sequential" && probes["list-320"]?.railVisible && !probes["list-320"]?.stageVisible,
+    sequentialDetail320: probes["detail-320"]?.stageVisible && !probes["detail-320"]?.railVisible,
+    ghost320Unclipped: probes["detail-320"]?.ghostClipped === false,
+    noOverflow320: probes["detail-320"]?.overflowX === false,
+    draftKept: probes.edit320.editTitle === marker,
+    guideOneAction: probes.guide320.guideActionCount === 1,
+    guideNoGhost: probes.guide320.guideHasGhost === false,
+  };
+  const passed = Object.values(assertions).every(Boolean);
+  // eslint-disable-next-line no-console
+  console.log(JSON.stringify({ check: "narrow-layout", probes, assertions, passed }, null, 2));
+  return passed ? 0 : 1;
+}
+
+async function runStep8Screenshots(
+  win: BrowserWindow,
+  appController: DesktopAppController,
+): Promise<void> {
+  const push = async () => {
+    win.webContents.send("daily:snapshot", appController.snapshot());
+    await new Promise((resolve) => setTimeout(resolve, 350));
+  };
+
+  for (const width of [720, 390, 320] as const) {
+    await applyTestLayoutWidth(win, width);
+
+    appController.closeAiSettings();
+    appController.cancelCapture();
+    appController.cancelEditRoute();
+    appController.setMode("planning");
+    await push();
+    if (width <= 390) {
+      await win.webContents.executeJavaScript(`
+        (() => {
+          const back = document.querySelector("[data-action='layout-back']");
+          if (back instanceof HTMLElement) back.click();
+        })()
+      `);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    await captureNamedScreenshot(win, `${width}-planning.png`);
+
+    const selected =
+      appController.snapshot().planning.selectedRouteId ??
+      appController.snapshot().execution.activeRouteId;
+    if (selected) {
+      appController.selectRoute(selected);
+    }
+    await push();
+    if (width <= 390) {
+      await win.webContents.executeJavaScript(`
+        (() => {
+          const row = document.querySelector("[data-action='select-route']");
+          if (row instanceof HTMLElement) row.click();
+        })()
+      `);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    await win.webContents.executeJavaScript(`
+      (() => {
+        const ghost = document.querySelector("[data-testid='ghost-region']");
+        if (ghost instanceof HTMLElement) ghost.scrollIntoView({ block: "nearest" });
+      })()
+    `);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await captureNamedScreenshot(win, `${width}-planning-detail.png`);
+
+    appController.beginEditRoute();
+    await push();
+    await captureNamedScreenshot(win, `${width}-planning-edit.png`);
+    appController.cancelEditRoute();
+
+    appController.setMode("guide");
+    await push();
+    await captureNamedScreenshot(win, `${width}-guide.png`);
+
+    appController.openCapture();
+    await push();
+    await captureNamedScreenshot(win, `${width}-capture.png`);
+    appController.cancelCapture();
+
+    appController.setMode("planning");
+    appController.openAiSettings();
+    await push();
+    await captureNamedScreenshot(win, `${width}-ai-settings.png`);
+    appController.closeAiSettings();
   }
 }
 
@@ -868,6 +1097,10 @@ app.whenReady().then(async () => {
       exitCode = await runEditDraftPreservationCheck(mainWindow, controller);
     } else if (checkDragGap && controller) {
       exitCode = await runDragGapCheck(mainWindow, controller);
+    } else if (checkNarrowLayout && controller) {
+      exitCode = await runNarrowLayoutCheck(mainWindow, controller);
+    } else if (screenshotStep8 && controller) {
+      await runStep8Screenshots(mainWindow, controller);
     } else if (screenshotStep7 && controller) {
       controller.closeAiSettings();
       controller.setMode("planning");
@@ -969,8 +1202,10 @@ app.whenReady().then(async () => {
     screenshotStep5 ||
     screenshotStep6 ||
     screenshotStep7 ||
+    screenshotStep8 ||
     checkEditDrafts ||
-    checkDragGap
+    checkDragGap ||
+    checkNarrowLayout
   ) {
     app.exit(exitCode);
     return;

@@ -1,6 +1,6 @@
 # @daily/desktop
 
-Electron 桌面壳（路线图步骤 7：Direction C 视觉系统；规划侧为重点）。
+Electron 桌面壳（路线图步骤 8：720 / 390 / 320 窄窗重排）。
 
 ## 范围
 
@@ -10,7 +10,8 @@ Electron 桌面壳（路线图步骤 7：Direction C 视觉系统；规划侧为
 - AI 建议可选、默认关闭；鬼影只在规划路线详情
 - API key 只进 Electron `safeStorage`；设置面板用白话标签
 - 捕捉为右侧临时抽屉，底下内容仍可辨认
-- 本步不做 720/390/320 重排；不改 C# / WinUI；不做步骤 8+
+- 窄窗按 720 / 390 / 320 重排，不是缩小桌面布局；用户窗口最小仍是 480×320
+- 不改 C# / WinUI；不做步骤 8a+
 
 ## 命令
 
@@ -25,7 +26,7 @@ npm run typecheck
 npm run start -w @daily/desktop
 
 # Linux 云端验收：视觉截图
-DAILY_DESKTOP_ARTIFACT_DIR=/tmp/daily-desktop-step7 \
+DAILY_DESKTOP_ARTIFACT_DIR=/tmp/daily-desktop-step8 \
   npm run verify:linux -w @daily/desktop
 ```
 

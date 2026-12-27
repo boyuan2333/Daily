@@ -51,4 +51,10 @@ export type DesktopCommand =
   | { type: "setAiInterventionEnabled"; enabled: boolean }
   | { type: "adoptPendingSuggestion"; suggestionId: string }
   | { type: "strikePendingSuggestion"; suggestionId: string }
+  | { type: "openAiSettings" }
+  | { type: "closeAiSettings" }
+  | { type: "saveApiKey"; apiKey: string }
+  | { type: "clearApiKey" }
+  | { type: "saveAiProviderConfig"; endpoint: string; model: string }
+  | { type: "preparePlanningSuggestions" }
   | { type: "clearStatus" };

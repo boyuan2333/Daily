@@ -72,12 +72,19 @@ export interface CaptureDto {
 
 export interface DesktopSnapshot {
   readonly shell: "electron-guide-planning";
-  readonly step: 5;
+  readonly step: 6;
   readonly mode: ShellMode;
   readonly statusMessage: string | null;
   readonly statusIsError: boolean;
   readonly captureOpen: boolean;
   readonly aiInterventionEnabled: boolean;
+  /** True when a key is stored; never includes the secret itself. */
+  readonly apiKeyConfigured: boolean;
+  readonly aiKeyStorageAvailable: boolean;
+  readonly aiEndpoint: string;
+  readonly aiModel: string;
+  readonly aiSettingsOpen: boolean;
+  readonly aiOffDeviceFields: readonly string[];
   readonly guide: GuidePresentation;
   readonly planning: {
     readonly destination: PlanningDestination;

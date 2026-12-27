@@ -12,16 +12,21 @@ export function registerDesktopIpc(
   controller: DesktopAppController,
   getWindow: () => BrowserWindow | null,
 ): void {
+  const pushSnapshot = (snap: DesktopSnapshot): void => {
+    const win = getWindow();
+    if (win && !win.isDestroyed()) {
+      win.webContents.send("daily:snapshot", snap);
+    }
+  };
+  controller.setSnapshotListener(pushSnapshot);
+
   ipcMain.handle(IpcChannels.getSnapshot, (): DesktopSnapshot => controller.snapshot());
 
   ipcMain.handle(
     IpcChannels.invoke,
     async (_event, command: DesktopCommand): Promise<DesktopSnapshot> => {
       const snap = await dispatch(controller, command);
-      const win = getWindow();
-      if (win && !win.isDestroyed()) {
-        win.webContents.send("daily:snapshot", snap);
-      }
+      pushSnapshot(snap);
       return snap;
     },
   );
@@ -32,8 +37,10 @@ async function dispatch(
   command: DesktopCommand,
 ): Promise<DesktopSnapshot> {
   switch (command.type) {
-    case "setMode":
-      return controller.setMode(command.mode);
+    case "setMode": {
+      const snap = controller.setMode(command.mode);
+      return command.mode === "planning" ? controller.preparePlanningSuggestions() : snap;
+    }
     case "setPlanningDestination":
       return controller.setPlanningDestination(
         command.destination === "Inbox"
@@ -42,8 +49,10 @@ async function dispatch(
       );
     case "setInboxFilter":
       return controller.setInboxFilter(InboxFilter[command.filter]);
-    case "selectRoute":
-      return controller.selectRoute(command.routeId as Id);
+    case "selectRoute": {
+      const snap = controller.selectRoute(command.routeId as Id);
+      return snap.statusIsError ? snap : controller.preparePlanningSuggestions();
+    }
     case "selectCapture":
       return controller.selectCapture(command.captureId as Id);
     case "completeCurrentStep":
@@ -94,6 +103,18 @@ async function dispatch(
       return controller.adoptPendingSuggestion(command.suggestionId as Id);
     case "strikePendingSuggestion":
       return controller.strikePendingSuggestion(command.suggestionId as Id);
+    case "openAiSettings":
+      return controller.openAiSettings();
+    case "closeAiSettings":
+      return controller.closeAiSettings();
+    case "saveApiKey":
+      return controller.saveApiKey(command.apiKey);
+    case "clearApiKey":
+      return controller.clearApiKey();
+    case "saveAiProviderConfig":
+      return controller.saveAiProviderConfig(command.endpoint, command.model);
+    case "preparePlanningSuggestions":
+      return controller.preparePlanningSuggestions();
     case "clearStatus":
       return controller.clearStatus();
     default:

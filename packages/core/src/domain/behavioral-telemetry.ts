@@ -27,13 +27,16 @@ export const BehavioralTelemetry = {
       [...history]
         .filter((item) => item.kind === HistoryEventKind.StepCompleted)
         .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0]?.occurredAt ??
-      new Date(Number.NEGATIVE_INFINITY);
+      null;
+    // Date(NEG_INFINITY).getTime() is NaN; treat "never completed" as open-ended.
+    const sinceMs = since == null ? Number.NEGATIVE_INFINITY : since.getTime();
+    const floor = Number.isFinite(sinceMs) ? sinceMs : Number.NEGATIVE_INFINITY;
 
     return events.filter(
       (item) =>
         item.kind === BehavioralEventKind.UnfinishedStepEdited &&
         item.stepId === stepId &&
-        item.occurredAt.getTime() > since.getTime(),
+        item.occurredAt.getTime() > floor,
     ).length;
   },
 

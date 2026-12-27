@@ -152,11 +152,52 @@ function renderPlanning(snap) {
       <button type="button" data-action="toggle-ai" data-testid="ai-toggle" class="${aiOn ? "selected" : ""}" title="AI 场务默认关闭；关闭时不显示建议入口">
         AI 场务：${aiOn ? "开" : "关"}
       </button>
+      <button type="button" data-action="open-ai-settings" data-testid="ai-settings-toggle">AI 设置</button>
     </div>
+    ${snap.aiSettingsOpen ? renderAiSettings(snap) : ""}
     <div class="planning-layout">
       <aside class="panel" data-testid="planning-list">${listHtml}</aside>
       <section class="panel" data-testid="planning-detail">${detailHtml}</section>
     </div>`;
+}
+
+/**
+ * Key settings never echo a stored secret. The password field stays empty.
+ * @param {DesktopSnapshot} snap
+ */
+function renderAiSettings(snap) {
+  const keyState = snap.apiKeyConfigured ? "已保存密钥（不回显）" : "尚未保存密钥";
+  const storage = snap.aiKeyStorageAvailable
+    ? "安全存储可用"
+    : "本机安全存储不可用，无法保存密钥";
+  const fields = (snap.aiOffDeviceFields ?? [])
+    .map((field) => `<li>${escapeHtml(field)}</li>`)
+    .join("");
+  return `
+    <section class="panel ai-settings" data-testid="ai-settings">
+      <h2>AI 设置</h2>
+      <p class="guide-meta">可选、默认关闭。密钥只进操作系统安全存储，不写入配置、数据库或日志。</p>
+      <p data-testid="ai-key-status">${escapeHtml(keyState)} · ${escapeHtml(storage)}</p>
+      <div class="field-grid">
+        <label>API key（保存后不回显）
+          <input id="ai-key-input" data-testid="ai-key-input" type="password" autocomplete="off" value="" placeholder="输入新密钥以设置或替换" />
+        </label>
+        <label>端点
+          <input id="ai-endpoint-input" data-testid="ai-endpoint-input" value="${escapeHtml(snap.aiEndpoint ?? "")}" />
+        </label>
+        <label>模型
+          <input id="ai-model-input" data-testid="ai-model-input" value="${escapeHtml(snap.aiModel ?? "")}" />
+        </label>
+      </div>
+      <div class="guide-actions">
+        <button type="button" class="primary" data-action="save-api-key">保存密钥</button>
+        <button type="button" data-action="clear-api-key">清除密钥</button>
+        <button type="button" data-action="save-ai-config">保存端点与模型</button>
+        <button type="button" data-action="close-ai-settings">关闭</button>
+      </div>
+      <p class="ghost-hint">开启后一次请求可能离开本机的字段：</p>
+      <ul class="ai-fields">${fields}</ul>
+    </section>`;
 }
 
 function renderRouteList(p) {
@@ -462,6 +503,36 @@ document.body.addEventListener("click", async (event) => {
         enabled: !snapshot?.aiInterventionEnabled,
       });
       break;
+    case "open-ai-settings":
+      await invoke({ type: "openAiSettings" });
+      break;
+    case "close-ai-settings":
+      await invoke({ type: "closeAiSettings" });
+      break;
+    case "save-api-key": {
+      const input = /** @type {HTMLInputElement | null} */ (
+        document.getElementById("ai-key-input")
+      );
+      const apiKey = input?.value ?? "";
+      if (input) {
+        input.value = "";
+      }
+      await invoke({ type: "saveApiKey", apiKey });
+      break;
+    }
+    case "clear-api-key":
+      await invoke({ type: "clearApiKey" });
+      break;
+    case "save-ai-config": {
+      const endpoint = /** @type {HTMLInputElement} */ (
+        document.getElementById("ai-endpoint-input")
+      ).value;
+      const model = /** @type {HTMLInputElement} */ (
+        document.getElementById("ai-model-input")
+      ).value;
+      await invoke({ type: "saveAiProviderConfig", endpoint, model });
+      break;
+    }
     case "adopt-suggestion":
       await invoke({ type: "adoptPendingSuggestion", suggestionId: id });
       break;

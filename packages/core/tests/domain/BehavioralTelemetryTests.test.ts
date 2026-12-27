@@ -82,4 +82,31 @@ describe("BehavioralTelemetryTests", () => {
     expect(BehavioralTelemetry.recentCompletionCount(history, now, 60 * 60 * 1000)).toBe(2);
     expect(BehavioralTelemetry.minutesSinceLastCompletion([], now)).toBeNull();
   });
+
+  it("Edits_count_before_any_completion_are_not_lost_to_NaN_floor", () => {
+    const stepId = newId();
+    const routeId = newId();
+    const events = [
+      createBehavioralEvent(
+        BehavioralEventKind.UnfinishedStepEdited,
+        routeId,
+        stepId,
+        new Date("2026-12-16T08:00:01.000Z"),
+      ),
+      createBehavioralEvent(
+        BehavioralEventKind.UnfinishedStepEdited,
+        routeId,
+        stepId,
+        new Date("2026-12-16T08:00:02.000Z"),
+      ),
+      createBehavioralEvent(
+        BehavioralEventKind.UnfinishedStepEdited,
+        routeId,
+        stepId,
+        new Date("2026-12-16T08:00:03.000Z"),
+      ),
+    ];
+
+    expect(BehavioralTelemetry.editsSinceLastCompletionOnStep(events, [], stepId)).toBe(3);
+  });
 });

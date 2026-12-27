@@ -313,6 +313,17 @@ button.selected {
   gap: 6px;
 }
 
+.ai-settings {
+  margin-bottom: 12px;
+}
+
+.ai-fields {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 @media (max-width: 720px) {
   .planning-layout {
     grid-template-columns: 1fr;

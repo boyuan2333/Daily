@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux cloud acceptance for roadmap step 8:
+# Linux cloud acceptance for roadmap step 8a (local assistant API) and step 8:
 # 720/390/320 rearrange, plus step-7 desktop screenshots and prior renderer checks.
 set -euo pipefail
 
@@ -124,6 +124,20 @@ fi
 echo "narrow-layout check passed"
 cat "$ARTIFACT_DIR/check-narrow-layout.log" || true
 
+STEP8A_USER_DATA="$ARTIFACT_DIR/user-data-step8a"
+mkdir -p "$STEP8A_USER_DATA"
+if ! DAILY_DATABASE_PATH="$ARTIFACT_DIR/step8a-state.sqlite" \
+  timeout 45s npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --check-assistant-api \
+  --password-store=gnome-libsecret \
+  --user-data-dir="$STEP8A_USER_DATA" \
+  >"$ARTIFACT_DIR/check-assistant-api.log" 2>&1; then
+  echo "assistant-api check failed" >&2
+  cat "$ARTIFACT_DIR/check-assistant-api.log" >&2 || true
+  exit 1
+fi
+echo "assistant-api check passed"
+cat "$ARTIFACT_DIR/check-assistant-api.log" || true
+
 STEP8_USER_DATA="$ARTIFACT_DIR/user-data-step8"
 mkdir -p "$STEP8_USER_DATA"
 timeout 90s npx --prefix "$ROOT" electron "$ROOT/dist/main/main.js" --screenshot-step8 --ghost-demo \
@@ -172,6 +186,8 @@ from pathlib import Path
 import sys
 artifact = Path(sys.argv[1])
 for name in (
+    "assistant-planning-ghost.png",
+    "assistant-guide-no-ghost.png",
     "planning-routes.png",
     "planning-detail.png",
     "guide.png",

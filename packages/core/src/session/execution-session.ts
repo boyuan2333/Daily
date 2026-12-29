@@ -133,10 +133,13 @@ export class ExecutionSession {
     kind: PendingSuggestionKind,
     payloadJson: string,
     now: Date = new Date(),
+    /** Runs inside the write gate against the latest state; throw to refuse. */
+    guard?: (state: AppState) => void,
   ): Promise<void> {
-    return this.commit((state) =>
-      StateTransitions.createPendingSuggestion(state, routeId, stepId, kind, payloadJson, now),
-    );
+    return this.commit((state) => {
+      guard?.(state);
+      return StateTransitions.createPendingSuggestion(state, routeId, stepId, kind, payloadJson, now);
+    });
   }
 
   strikePendingSuggestion(suggestionId: Id): Promise<void> {

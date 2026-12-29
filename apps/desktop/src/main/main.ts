@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import fs from "node:fs/promises";
 import { SqliteStateStore } from "@daily/core";
 import { loadAiProviderConfig, saveAiProviderConfig } from "./ai-provider-config.js";
+import { startAssistantApi, type AssistantApi } from "./assistant-api.js";
 import { DesktopAppController } from "./desktop-app-controller.js";
 import { createElectronSafeStorageSecretStore } from "./electron-secret-store.js";
 import { registerDesktopIpc } from "./register-ipc.js";
@@ -34,6 +35,9 @@ const checkEditDrafts = argv.includes("--check-edit-drafts");
 const checkDragGap = argv.includes("--check-drag-gap");
 const screenshotStep8 = argv.includes("--screenshot-step8");
 const checkNarrowLayout = argv.includes("--check-narrow-layout");
+const checkAssistantApi = argv.includes("--check-assistant-api");
+const assistantApiEnabled =
+  argv.includes("--assistant-api") || process.env.DAILY_ASSISTANT_API === "1" || checkAssistantApi;
 const demoSeed =
   argv.includes("--demo-seed") ||
   screenshotStep4 ||
@@ -43,7 +47,8 @@ const demoSeed =
   screenshotStep8 ||
   checkEditDrafts ||
   checkDragGap ||
-  checkNarrowLayout;
+  checkNarrowLayout ||
+  checkAssistantApi;
 const ghostDemoSeed =
   argv.includes("--ghost-demo") || screenshotStep5 || screenshotStep8 || checkNarrowLayout;
 const initialModeArg = argv.find((item) => item.startsWith("--ui-mode="));
@@ -60,6 +65,7 @@ if (process.platform === "linux") {
 
 let mainWindow: BrowserWindow | null = null;
 let controller: DesktopAppController | null = null;
+let assistantApi: AssistantApi | null = null;
 
 function resolveArtifactDir(): string {
   return (
@@ -94,7 +100,7 @@ function createWindow(): BrowserWindow {
     width: Math.max(960, min.width),
     // Taller default so planning ghost region stays in-frame for step-5 screenshots.
     height: Math.max(
-      screenshotStep5 || screenshotStep6 || screenshotStep7 || screenshotStep8 ? 960 : 680,
+      screenshotStep5 || screenshotStep6 || screenshotStep7 || screenshotStep8 || checkAssistantApi ? 960 : 680,
       min.height,
     ),
     minWidth: min.width,
@@ -1000,6 +1006,104 @@ async function runDragGapCheck(
   return passed ? 0 : 1;
 }
 
+function resolveAssistantApiPort(): number {
+  const raw = process.env.DAILY_ASSISTANT_API_PORT?.trim();
+  if (!raw) {
+    return 0;
+  }
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error("Invalid DAILY_ASSISTANT_API_PORT.");
+  }
+  return port;
+}
+
+async function runAssistantApiCheck(
+  win: BrowserWindow,
+  appController: DesktopAppController,
+  api: AssistantApi,
+): Promise<number> {
+  const { url, token } = JSON.parse(await fs.readFile(api.connectionFile, "utf8")) as {
+    url: string;
+    token: string;
+  };
+  const auth = { authorization: `Bearer ${token}` };
+  const post = (body: unknown) =>
+    fetch(`${url}/v1/suggestions`, {
+      method: "POST",
+      headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 500));
+  const show = async (mode: "guide" | "planning") => {
+    win.webContents.send("daily:snapshot", appController.setMode(mode));
+    await settle();
+  };
+  const probe = async () =>
+    (await win.webContents.executeJavaScript(`
+      (() => {
+        const ghost = document.querySelector("#planning-view [data-testid='ghost-region']");
+        return {
+          planningGhost: ghost ? ghost.textContent : null,
+          guideGhost: !!document.querySelector("#guide-view [data-testid='ghost-region']"),
+          guideActions: document.querySelectorAll("[data-testid='guide-action']").length,
+          guideText: document.querySelector("#guide-view")?.textContent ?? "",
+        };
+      })()
+    `)) as { planningGhost: string | null; guideGhost: boolean; guideActions: number; guideText: string };
+
+  const unauthorized = await fetch(`${url}/v1/current`);
+  const current = (await (await fetch(`${url}/v1/current`, { headers: auth })).json()) as {
+    route: { id: string } | null;
+    currentStep: { id: string } | null;
+  };
+  const marker = "先把笔记窗口拖到前台";
+  const submission = {
+    routeId: current.route?.id,
+    stepId: current.currentStep?.id,
+    kind: "MicroSplit",
+    payload: {
+      candidates: [
+        {
+          actionText: marker,
+          completionStandard: "窗口已在前台",
+          doNotDo: "不要刷消息",
+          isFiveMinuteStarter: true,
+        },
+      ],
+    },
+  };
+  const whileOff = await post(submission);
+  await appController.setAiInterventionEnabled(true);
+  await appController.flushPendingInterventions();
+  await show("planning");
+  const before = appController.snapshot().execution;
+  const created = await post(submission);
+  await settle();
+  const planning = await probe();
+  await captureNamedScreenshot(win, "assistant-planning-ghost.png");
+  await show("guide");
+  const guide = await probe();
+  await captureNamedScreenshot(win, "assistant-guide-no-ghost.png");
+
+  const assertions = {
+    loopback: api.address === "127.0.0.1",
+    unauthorized: unauthorized.status === 401,
+    readsCurrent:
+      current.route?.id === before.activeRouteId && current.currentStep?.id === before.currentStepId,
+    refusedWhileOff: whileOff.status === 403,
+    created: created.status === 201,
+    planningShowsGhost: planning.planningGhost?.includes(marker) === true,
+    guideNoGhost: !guide.guideGhost && !guide.guideText.includes(marker) && guide.guideActions === 1,
+    executionUnchanged:
+      JSON.stringify(appController.snapshot().execution) === JSON.stringify(before),
+  };
+  const passed = Object.values(assertions).every(Boolean);
+  // eslint-disable-next-line no-console
+  console.log(JSON.stringify({ check: "assistant-api", assertions, passed }, null, 2));
+  return passed ? 0 : 1;
+}
+
 app.whenReady().then(async () => {
   const databasePath = resolveDatabasePath();
   await fs.mkdir(path.dirname(databasePath), { recursive: true });
@@ -1088,6 +1192,20 @@ app.whenReady().then(async () => {
   }
 
   registerDesktopIpc(controller, () => mainWindow);
+  if (assistantApiEnabled) {
+    try {
+      assistantApi = await startAssistantApi({
+        host: controller.assistantHost(),
+        connectionDir: userDataDir,
+        port: resolveAssistantApiPort(),
+      });
+      // eslint-disable-next-line no-console
+      console.log(`assistant api: connection file ${assistantApi.connectionFile}`);
+    } catch {
+      // eslint-disable-next-line no-console
+      console.error("assistant api: failed to start");
+    }
+  }
   mainWindow = createWindow();
   await waitForWindowReady(mainWindow);
 
@@ -1099,6 +1217,8 @@ app.whenReady().then(async () => {
       exitCode = await runDragGapCheck(mainWindow, controller);
     } else if (checkNarrowLayout && controller) {
       exitCode = await runNarrowLayoutCheck(mainWindow, controller);
+    } else if (checkAssistantApi && controller) {
+      exitCode = assistantApi ? await runAssistantApiCheck(mainWindow, controller, assistantApi) : 1;
     } else if (screenshotStep8 && controller) {
       await runStep8Screenshots(mainWindow, controller);
     } else if (screenshotStep7 && controller) {
@@ -1205,8 +1325,10 @@ app.whenReady().then(async () => {
     screenshotStep8 ||
     checkEditDrafts ||
     checkDragGap ||
-    checkNarrowLayout
+    checkNarrowLayout ||
+    checkAssistantApi
   ) {
+    await assistantApi?.close();
     app.exit(exitCode);
     return;
   }
@@ -1216,6 +1338,16 @@ app.whenReady().then(async () => {
       mainWindow = createWindow();
     }
   });
+});
+
+app.on("will-quit", (event) => {
+  const api = assistantApi;
+  if (!api) {
+    return;
+  }
+  assistantApi = null;
+  event.preventDefault();
+  void api.close().finally(() => app.quit());
 });
 
 app.on("window-all-closed", () => {

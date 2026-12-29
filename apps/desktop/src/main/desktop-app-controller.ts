@@ -27,6 +27,7 @@ import {
   parseAiModel,
   type AiProviderConfig,
 } from "./ai-provider-config.js";
+import { createAssistantHost, type AssistantHost } from "./assistant-host.js";
 import type {
   CaptureDto,
   CreateRouteInput,
@@ -105,6 +106,11 @@ export class DesktopAppController {
 
   setSnapshotListener(listener: ((snapshot: DesktopSnapshot) => void) | null): void {
     this.snapshotListener = listener;
+  }
+
+  /** Narrow surface for the local assistant API: read current step, add a pending suggestion. */
+  assistantHost(): AssistantHost {
+    return createAssistantHost(this.session, () => this.snapshotListener?.(this.snapshot()));
   }
 
   /** Test/helper: wait for every scheduled intervention to settle. */
